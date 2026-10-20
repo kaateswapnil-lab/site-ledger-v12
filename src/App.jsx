@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef } from "react";
+import { Component, useState, useMemo, useEffect, useRef } from "react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, AreaChart, Area } from "recharts";
 
 /* ═══════════ DESIGN TOKENS ═══════════ */
@@ -293,14 +293,37 @@ const loadMasters=()=>{
     const raw=localStorage.getItem("sl_masters");
     if(!raw) return INIT_M;
     const parsed=JSON.parse(raw);
+    if(!parsed||typeof parsed!=="object") return INIT_M;
     const merged={...INIT_M,...parsed};
     Object.keys(INIT_M).forEach(k=>{
-      if(merged[k]===undefined||merged[k]===null){
+      if(Array.isArray(INIT_M[k])){
+        if(!Array.isArray(merged[k])){
+          merged[k]=INIT_M[k];
+        }
+      }else if(merged[k]===undefined||merged[k]===null){
         merged[k]=INIT_M[k];
       }
     });
-    if(!merged.company) merged.company=INIT_M.company;
-    if(!merged.users||!merged.users.length) merged.users=INIT_M.users;
+    merged.company={...INIT_M.company,...(parsed.company||{})};
+    if(!Array.isArray(merged.company.stakeholders)||!merged.company.stakeholders.length){
+      merged.company.stakeholders=INIT_M.company.stakeholders;
+    }
+    if(!Array.isArray(merged.users)||!merged.users.length){
+      merged.users=INIT_M.users;
+    }
+    if(!Array.isArray(merged.uom)||!merged.uom.length){
+      merged.uom=INIT_M.uom;
+    }
+    if(!Array.isArray(merged.inputRates)||!merged.inputRates.length){
+      merged.inputRates=INIT_M.inputRates;
+    }else{
+      merged.inputRates=merged.inputRates.map(ir=>({
+        ...ir,
+        type:ir.type||"material",
+        name:ir.name||"",
+        vendorRateMemory:Array.isArray(ir.vendorRateMemory)?ir.vendorRateMemory:[]
+      }));
+    }
     return merged;
   }catch(e){
     console.error("Error loading sl_masters:",e);
@@ -1110,32 +1133,33 @@ const ss={
 };
 const TT={background:C.isLight?"#FFFFFF":"#0A1223",border:BD,borderRadius:8,fontSize:11,color:C.text};
 
-function Tag({c,ch}){const m={g:["rgba(52,211,153,.1)","#34D399","rgba(52,211,153,.25)"],r:["rgba(248,113,113,.1)","#F87171","rgba(248,113,113,.25)"],o:["rgba(245,158,11,.1)","#F59E0B","rgba(245,158,11,.25)"],p:["rgba(167,139,250,.1)","#A78BFA","rgba(167,139,250,.25)"],b:["rgba(96,165,250,.1)","#60A5FA","rgba(96,165,250,.25)"],t:["rgba(45,212,191,.1)","#2DD4BF","rgba(45,212,191,.25)"]};const[bg,fg,bo]=m[c]||m.o;return <span style={{background:bg,color:fg,padding:"2px 8px",borderRadius:20,fontSize:10,fontWeight:600,whiteSpace:"nowrap",border:"1px solid "+bo,fontFamily:"monospace"}}>{ch}</span>;}
+function Tag({c,ch}){const m={g:["rgba(52,211,153,.1)","#34D399","rgba(52,211,153,.25)"],r:["rgba(248,113,113,.1)","#F87171","rgba(248,113,113,.25)"],o:["rgba(245,158,11,.1)","#F59E0B","rgba(245,158,11,.25)"],p:["rgba(167,139,250,.1)","#A78BFA","rgba(167,139,250,.25)"],b:["rgba(96,165,250,.1)","#60A5FA","rgba(96,165,250,.25)"],t:["rgba(45,212,191,.1)","#2DD4BF","rgba(45,212,191,.25)"]};const[bg,fg,bo]=m[c]||m.o;return <span style={{background:bg,color:fg,padding:"2px 8px",borderRadius:20,fontSize:10,fontWeight:600,whiteSpace:"nowrap",border:"1px solid "+bo,fontFamily:"monospace"}}>{ch!=null?String(ch):"—"}</span>;}
 function Btn({onClick,color,children,sm,full,disabled,icon}){return <button onClick={onClick} disabled={disabled} style={{background:disabled?"rgba(30,45,69,.5)":color?G(color,0.9):G(C.or,0.9),color:disabled?C.gr:color?"white":C.dk,border:"1px solid "+(disabled?"#1E2D45":color||C.or),borderRadius:7,padding:sm?"3px 10px":"8px 16px",fontWeight:700,fontSize:sm?10:11,cursor:disabled?"not-allowed":"pointer",whiteSpace:"nowrap",width:full?"100%":undefined,fontFamily:"monospace",display:"inline-flex",alignItems:"center",gap:4,justifyContent:"center",transition:"all .15s"}}>{icon&&<span>{icon}</span>}{children}</button>;}
 function F({label,children}){return <div style={{marginBottom:2}}><label style={ss.lbl}>{label}</label>{children}</div>;}
 function Inp({val,onChange,type,placeholder}){return <input type={type||"text"} placeholder={placeholder||""} style={ss.inp} value={val||""} onChange={e=>onChange(e.target.value)}/>;}
 function Num({val,onChange,placeholder}){return <input type="number" style={ss.inp} value={val||""} onChange={e=>onChange(+e.target.value)} placeholder={placeholder||"0"}/>;}
-function Sel({val,onChange,opts}){return <select style={ss.inp} value={val==null?"":val} onChange={e=>onChange(e.target.value)}>{opts.map(o=>{const v=o&&typeof o==="object"?o.v:String(o);const l=o&&typeof o==="object"?o.l:String(o);return <option key={v} value={v}>{l}</option>;})}</select>;}
+function Sel({val,onChange,opts}){return <select style={ss.inp} value={val==null?"":val} onChange={e=>onChange(e.target.value)}>{(opts||[]).map(o=>{const v=o&&typeof o==="object"?o.v:String(o);const l=o&&typeof o==="object"?o.l:String(o);return <option key={v} value={v}>{l}</option>;})}</select>;}
 function GR({cols,children,gap}){return <div style={{display:"grid",gridTemplateColumns:cols,gap:gap||8}}>{children}</div>;}
 function KCard({label,value,sub,color,icon}){return <div style={{...ss.card,padding:"16px 18px",position:"relative",overflow:"hidden",background:"linear-gradient(135deg,#0E1628,#0A1223)"}}><div style={{position:"absolute",inset:0,background:`linear-gradient(135deg,${G(color||C.or,0.06)} 0%,transparent 60%)`,pointerEvents:"none"}}/><div style={{position:"absolute",top:0,left:0,width:3,height:"100%",background:color||C.or,borderRadius:"12px 0 0 12px"}}/><div style={{color:C.si,fontSize:9,letterSpacing:1,textTransform:"uppercase",marginBottom:6}}>{icon&&<span style={{marginRight:4}}>{icon}</span>}{label}</div><div style={{fontFamily:"monospace",fontSize:16,fontWeight:700,color:color||C.or,marginBottom:2}}>{value}</div>{sub&&<div style={{color:"#334155",fontSize:10,marginTop:2}}>{sub}</div>}</div>;}
 function SFilt({val,onChange}){return <div style={{display:"flex",gap:4,marginBottom:10}}>{["All","Paid","Partial","Unpaid"].map(s=><button key={s} onClick={()=>onChange(s)} style={{padding:"5px 14px",borderRadius:20,border:"1px solid "+(val===s?C.or:"#1E2D45"),background:val===s?G(C.or,0.15):"transparent",color:val===s?C.or:C.gr,cursor:"pointer",fontSize:10,fontFamily:"monospace",fontWeight:val===s?700:400}}>{s}</button>)}</div>;}
 function Modal({title,onClose,children,wide,xwide}){return <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.88)",zIndex:200,display:"flex",alignItems:"center",justifyContent:"center",padding:16,backdropFilter:"blur(4px)"}}><div style={{...ss.card,width:xwide?940:wide?700:480,maxHeight:"93vh",overflowY:"auto",padding:24,background:"linear-gradient(135deg,#0E1628,#0A1223)"}}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16,paddingBottom:12,borderBottom:BD}}><span style={{color:C.or,fontFamily:"monospace",fontWeight:700,fontSize:13,letterSpacing:1}}>{title}</span><button onClick={onClose} style={{background:"rgba(248,113,113,.1)",border:"1px solid rgba(248,113,113,.2)",color:C.rd,cursor:"pointer",fontSize:14,borderRadius:6,padding:"2px 8px",fontWeight:700}}>✕</button></div>{children}</div></div>;}
 function Confirm({label,onOk,onNo}){return <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.9)",zIndex:300,display:"flex",alignItems:"center",justifyContent:"center",backdropFilter:"blur(4px)"}}><div style={{...ss.card,padding:28,width:360,textAlign:"center",background:"linear-gradient(135deg,#0E1628,#0A1223)"}}><div style={{fontSize:36,marginBottom:10}}>⚠</div><div style={{color:"#E2E8F0",fontWeight:700,fontSize:16,marginBottom:6}}>Delete Record?</div><div style={{color:C.gr,fontSize:11,marginBottom:20,padding:"8px 12px",background:"rgba(248,113,113,.07)",borderRadius:7,border:"1px solid rgba(248,113,113,.2)"}}>{label}</div><div style={{display:"flex",gap:10,justifyContent:"center"}}><Btn onClick={onNo} color={C.gr}>Cancel</Btn><Btn onClick={onOk} color={C.rd}>Delete</Btn></div></div></div>;}
-function SubTabs({tabs,val,onChange}){return <div style={{display:"flex",gap:2,marginBottom:14,background:"#060C1A",borderRadius:10,padding:4,flexWrap:"wrap"}}>{tabs.map(t=><button key={t.v} onClick={()=>onChange(t.v)} style={{padding:"5px 14px",borderRadius:7,border:"none",fontFamily:"monospace",fontSize:10,fontWeight:700,cursor:"pointer",background:val===t.v?"linear-gradient(135deg,#1E2D45,#162236)":"transparent",color:val===t.v?C.or:C.gr,boxShadow:val===t.v?"0 2px 8px rgba(0,0,0,.4)":"none"}}><span style={{marginRight:4}}>{t.icon}</span>{t.l}</button>)}</div>;}
+function SubTabs({tabs,val,onChange}){return <div style={{display:"flex",gap:2,marginBottom:14,background:"#060C1A",borderRadius:10,padding:4,flexWrap:"wrap"}}>{(tabs||[]).map(t=><button key={t.v} onClick={()=>onChange(t.v)} style={{padding:"5px 14px",borderRadius:7,border:"none",fontFamily:"monospace",fontSize:10,fontWeight:700,cursor:"pointer",background:val===t.v?"linear-gradient(135deg,#1E2D45,#162236)":"transparent",color:val===t.v?C.or:C.gr,boxShadow:val===t.v?"0 2px 8px rgba(0,0,0,.4)":"none"}}><span style={{marginRight:4}}>{t.icon}</span>{t.l}</button>)}</div>;}
 function PeriodBar({from,to,onFrom,onTo}){const PRESET=[{l:"Jan",f:"2025-01-01",t:"2025-01-31"},{l:"Feb",f:"2025-02-01",t:"2025-02-28"},{l:"Q1 '25",f:"2025-01-01",t:"2025-03-31"},{l:"All",f:"",t:""}];return <div style={{...ss.card,padding:"10px 14px",marginBottom:12,display:"flex",alignItems:"center",gap:10,flexWrap:"wrap",background:"linear-gradient(135deg,#0A1223,#060C1A)"}}><span style={{color:C.si,fontSize:10,fontWeight:700,letterSpacing:1}}>PERIOD</span><input type="date" style={{...ss.inp,marginBottom:0,width:130,fontSize:11}} value={from} onChange={e=>onFrom(e.target.value)}/><span style={{color:C.gr}}>→</span><input type="date" style={{...ss.inp,marginBottom:0,width:130,fontSize:11}} value={to} onChange={e=>onTo(e.target.value)}/>{PRESET.map(p=><button key={p.l} onClick={()=>{onFrom(p.f);onTo(p.t);}} style={{padding:"4px 10px",borderRadius:6,border:"1px solid #1E2D45",background:"transparent",color:C.gr,cursor:"pointer",fontSize:10,fontFamily:"monospace"}}>{p.l}</button>)}{(from||to)&&<button onClick={()=>{onFrom("");onTo("");}} style={{padding:"3px 8px",borderRadius:6,border:"1px solid rgba(248,113,113,.3)",background:"rgba(248,113,113,.07)",color:C.rd,cursor:"pointer",fontSize:10,fontFamily:"monospace"}}>✕ Clear</button>}</div>;}
 
 function LineItemsEditor({items,onChange,type,serviceOpts,itemOpts,gstOpts,showDiscount,showHSN}){
-  const upd=(i,k,v)=>{const n=[...items];n[i]={...n[i],[k]:v};if(k==="desc"||k==="item"){const src=type==="service"?serviceOpts.find(s=>s.name===v):itemOpts.find(s=>s.name===v);if(src){n[i]={...n[i],unit:src.unit,rate:src.rate,gst:src.gst||18,hsn:src.hsn||src.sac||""};}}onChange(n);};
-  const add=()=>onChange([...items,{desc:"",item:"",hsn:"",qty:1,unit:"",rate:0,gst:18,disc:0}]);
-  const rem=i=>onChange(items.filter((_,j)=>j!==i));
-  const tot=items.reduce((a,it)=>{const b=(it.qty||0)*(it.rate||0)*(1-(it.disc||0)/100);return a+b*(1+(it.gst||18)/100);},0);
+  const itList=Array.isArray(items)?items:[];
+  const upd=(i,k,v)=>{const n=[...itList];n[i]={...n[i],[k]:v};if(k==="desc"||k==="item"){const src=type==="service"?(serviceOpts||[]).find(s=>s.name===v):(itemOpts||[]).find(s=>s.name===v);if(src){n[i]={...n[i],unit:src.unit,rate:src.rate,gst:src.gst||18,hsn:src.hsn||src.sac||""};}}onChange(n);};
+  const add=()=>onChange([...itList,{desc:"",item:"",hsn:"",qty:1,unit:"",rate:0,gst:18,disc:0}]);
+  const rem=i=>onChange(itList.filter((_,j)=>j!==i));
+  const tot=itList.reduce((a,it)=>{const b=(it.qty||0)*(it.rate||0)*(1-(it.disc||0)/100);return a+b*(1+(it.gst||18)/100);},0);
   const cols=(showHSN?3:2)+(showDiscount?1:0);
   return <div style={{...ss.card,padding:12,marginBottom:10,background:"#060C1A"}}>
     <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
       <span style={{color:C.si,fontSize:10,letterSpacing:1,textTransform:"uppercase"}}>Line Items</span>
       <Btn sm onClick={add} color={C.br}>+ Add Row</Btn>
     </div>
-    {items.map((it,i)=>{
+    {itList.map((it,i)=>{
       const gcols=`${showHSN?"1fr ":""}2fr 0.7fr 0.6fr 0.8fr${showDiscount?" 0.5fr":""} 0.5fr auto`;
       return <div key={i} style={{display:"grid",gridTemplateColumns:gcols,gap:4,marginBottom:6,alignItems:"start"}}>
         {showHSN&&<div><label style={{...ss.lbl,display:i===0?"block":"none"}}>HSN/SAC</label><input style={{...ss.inp,marginBottom:0,fontSize:10}} value={it.hsn||""} onChange={e=>upd(i,"hsn",e.target.value)} placeholder="HSN/SAC"/></div>}
@@ -1150,14 +1174,16 @@ function LineItemsEditor({items,onChange,type,serviceOpts,itemOpts,gstOpts,showD
         <div style={{paddingTop:i===0?20:0}}><button onClick={()=>rem(i)} style={{background:"rgba(248,113,113,.1)",border:"1px solid rgba(248,113,113,.2)",color:C.rd,cursor:"pointer",fontSize:12,padding:"4px 7px",borderRadius:5}}>✕</button></div>
       </div>;
     })}
-    {items.length>0&&<div style={{borderTop:BD,paddingTop:8,display:"flex",justifyContent:"space-between"}}><span style={{color:C.gr,fontSize:10}}>{items.length} item(s)</span><span style={{color:C.or,fontWeight:700,fontFamily:"monospace"}}>{INR(tot)} <span style={{color:C.gr,fontWeight:400,fontSize:10}}>incl.GST</span></span></div>}
+    {itList.length>0&&<div style={{borderTop:BD,paddingTop:8,display:"flex",justifyContent:"space-between"}}><span style={{color:C.gr,fontSize:10}}>{itList.length} item(s)</span><span style={{color:C.or,fontWeight:700,fontFamily:"monospace"}}>{INR(tot)} <span style={{color:C.gr,fontWeight:400,fontSize:10}}>incl.GST</span></span></div>}
   </div>;
 }
 
 function Tbl({cols,rows,foot,onEdit,onDel,onRcv,onPrint,rcvLabel,csvName,printLabel}){
   const[q,setQ]=useState("");
-  const filt=rows.filter(r=>!q||r.some(c=>String(c&&c.props?JSON.stringify(c.props.children||""):c||"").toLowerCase().includes(q.toLowerCase())));
-  const doCSV=()=>{const body=filt.map(r=>r.map(c=>{const v=c&&c.props?String(c.props.children||""):String(c||"");return '"'+v.replace(/"/g,"'")+'"';}).join(",")).join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([cols.join(",")+"\n"+body],{type:"text/csv"}));a.download=(csvName||"data")+".csv";a.click();};
+  const rList=Array.isArray(rows)?rows:[];
+  const cList=Array.isArray(cols)?cols:[];
+  const filt=rList.filter(r=>!q||(Array.isArray(r)?r:[]).some(c=>String(c&&c.props?JSON.stringify(c.props.children||""):c||"").toLowerCase().includes(q.toLowerCase())));
+  const doCSV=()=>{const body=filt.map(r=>(Array.isArray(r)?r:[]).map(c=>{const v=c&&c.props?String(c.props.children||""):String(c||"");return '"'+v.replace(/"/g,"'")+'"';}).join(",")).join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([cList.join(",")+"\n"+body],{type:"text/csv"}));a.download=(csvName||"data")+".csv";a.click();};
   const hasAct=onEdit||onDel;
   return <div>
     <div style={{display:"flex",gap:8,marginBottom:10}}>
@@ -1165,13 +1191,17 @@ function Tbl({cols,rows,foot,onEdit,onDel,onRcv,onPrint,rcvLabel,csvName,printLa
       {csvName&&<Btn onClick={doCSV} color={C.gr} icon="⬇">CSV</Btn>}
     </div>
     <div style={{...ss.card,overflowX:"auto"}}><table style={{borderCollapse:"collapse",width:"100%"}}>
-      <thead><tr style={{background:"#060C1A"}}>{cols.map((c,i)=><th key={i} style={ss.th}>{c}</th>)}{onRcv&&<th style={{...ss.th,width:100}}>Action</th>}{hasAct&&<th style={{...ss.th,width:110}}>Edit/Del</th>}</tr></thead>
-      <tbody>{filt.length===0?<tr><td colSpan={cols.length+3} style={{...ss.td,textAlign:"center",color:"#334155",padding:32}}>No records</td></tr>:filt.map((r,i)=>{const oi=rows.indexOf(r);return <tr key={i} style={{background:i%2===0?"transparent":"rgba(255,255,255,0.02)",transition:"background .15s"}} onMouseEnter={e=>e.currentTarget.style.background="rgba(245,158,11,0.06)"} onMouseLeave={e=>e.currentTarget.style.background=i%2===0?"transparent":"rgba(255,255,255,0.02)"}>{r.map((c,j)=><td key={j} style={ss.td}>{c}</td>)}{onRcv&&<td style={ss.td}><div style={{display:"flex",gap:3}}>{onPrint&&<button onClick={()=>onPrint(oi)} style={{padding:"3px 9px",borderRadius:6,border:"1px solid rgba(167,139,250,.3)",background:"rgba(167,139,250,.1)",color:C.pu,cursor:"pointer",fontSize:10,fontFamily:"monospace",fontWeight:700}}>🖨</button>}<button onClick={()=>onRcv(oi)} style={{padding:"3px 9px",borderRadius:6,border:"1px solid rgba(52,211,153,.3)",background:"rgba(52,211,153,.1)",color:C.gn,cursor:"pointer",fontSize:10,fontFamily:"monospace",fontWeight:700}}>{rcvLabel||"Pay"}</button></div></td>}{hasAct&&<td style={ss.td}><div style={{display:"flex",gap:3}}>{onPrint&&!onRcv&&<button onClick={()=>onPrint(oi)} style={{padding:"3px 9px",borderRadius:6,border:"1px solid rgba(167,139,250,.3)",background:"rgba(167,139,250,.1)",color:C.pu,cursor:"pointer",fontSize:10,fontFamily:"monospace",fontWeight:700}}>🖨</button>}{onEdit&&<button onClick={()=>onEdit(oi)} style={{padding:"3px 9px",borderRadius:6,border:"1px solid rgba(245,158,11,.3)",background:"rgba(245,158,11,.1)",color:C.or,cursor:"pointer",fontSize:10,fontFamily:"monospace",fontWeight:700}}>Edit</button>}{onDel&&<button onClick={()=>onDel(oi)} style={{padding:"3px 9px",borderRadius:6,border:"1px solid rgba(248,113,113,.3)",background:"rgba(248,113,113,.1)",color:C.rd,cursor:"pointer",fontSize:10,fontFamily:"monospace",fontWeight:700}}>Del</button>}</div></td>}</tr>;})}
+      <thead><tr style={{background:"#060C1A"}}>{cList.map((c,i)=><th key={i} style={ss.th}>{c}</th>)}{onRcv&&<th style={{...ss.th,width:100}}>Action</th>}{hasAct&&<th style={{...ss.th,width:110}}>Edit/Del</th>}</tr></thead>
+      <tbody>{filt.length===0?<tr><td colSpan={cList.length+3} style={{...ss.td,textAlign:"center",color:"#334155",padding:32}}>No records</td></tr>:filt.map((r,i)=>{const oi=rList.indexOf(r);return <tr key={i} style={{background:i%2===0?"transparent":"rgba(255,255,255,0.02)",transition:"background .15s"}} onMouseEnter={e=>e.currentTarget.style.background="rgba(245,158,11,0.06)"} onMouseLeave={e=>e.currentTarget.style.background=i%2===0?"transparent":"rgba(255,255,255,0.02)"}>{(Array.isArray(r)?r:[]).map((c,j)=><td key={j} style={ss.td}>{c}</td>)}{onRcv&&<td style={ss.td}><div style={{display:"flex",gap:3}}>{onPrint&&<button onClick={()=>onPrint(oi)} style={{padding:"3px 9px",borderRadius:6,border:"1px solid rgba(167,139,250,.3)",background:"rgba(167,139,250,.1)",color:C.pu,cursor:"pointer",fontSize:10,fontFamily:"monospace",fontWeight:700}}>🖨</button>}<button onClick={()=>onRcv(oi)} style={{padding:"3px 9px",borderRadius:6,border:"1px solid rgba(52,211,153,.3)",background:"rgba(52,211,153,.1)",color:C.gn,cursor:"pointer",fontSize:10,fontFamily:"monospace",fontWeight:700}}>{rcvLabel||"Pay"}</button></div></td>}{hasAct&&<td style={ss.td}><div style={{display:"flex",gap:3}}>{onPrint&&!onRcv&&<button onClick={()=>onPrint(oi)} style={{padding:"3px 9px",borderRadius:6,border:"1px solid rgba(167,139,250,.3)",background:"rgba(167,139,250,.1)",color:C.pu,cursor:"pointer",fontSize:10,fontFamily:"monospace",fontWeight:700}}>🖨</button>}{onEdit&&<button onClick={()=>onEdit(oi)} style={{padding:"3px 9px",borderRadius:6,border:"1px solid rgba(245,158,11,.3)",background:"rgba(245,158,11,.1)",color:C.or,cursor:"pointer",fontSize:10,fontFamily:"monospace",fontWeight:700}}>Edit</button>}{onDel&&<button onClick={()=>onDel(oi)} style={{padding:"3px 9px",borderRadius:6,border:"1px solid rgba(248,113,113,.3)",background:"rgba(248,113,113,.1)",color:C.rd,cursor:"pointer",fontSize:10,fontFamily:"monospace",fontWeight:700}}>Del</button>}</div></td>}</tr>;})}
       </tbody>{foot&&<tfoot><tr style={{background:"#060C1A"}}>{foot.map((c,i)=><td key={i} style={{...ss.td,fontWeight:700,color:C.or,borderBottom:"none"}}>{c}</td>)}{onRcv&&<td style={{...ss.td,borderBottom:"none"}}/>}{hasAct&&<td style={{...ss.td,borderBottom:"none"}}/>}</tr></tfoot>}
     </table></div>
   </div>;
 }
-function MTbl({cols,rows,onEdit,onDel}){return <div style={{...ss.card,overflowX:"auto"}}><table style={{borderCollapse:"collapse",width:"100%"}}><thead><tr style={{background:"#060C1A"}}>{cols.map((c,i)=><th key={i} style={ss.th}>{c}</th>)}<th style={{...ss.th,width:110}}>Actions</th></tr></thead><tbody>{rows.length===0?<tr><td colSpan={cols.length+1} style={{...ss.td,textAlign:"center",color:"#334155",padding:28}}>No records</td></tr>:rows.map((r,i)=><tr key={i} style={{background:i%2===0?"transparent":"rgba(255,255,255,0.02)",transition:"background .15s"}} onMouseEnter={e=>e.currentTarget.style.background="rgba(245,158,11,0.06)"} onMouseLeave={e=>e.currentTarget.style.background=i%2===0?"transparent":"rgba(255,255,255,0.02)"}>{r.map((c,j)=><td key={j} style={ss.td}>{c}</td>)}<td style={ss.td}><div style={{display:"flex",gap:4}}>{onEdit&&<button onClick={()=>onEdit(i)} style={{padding:"3px 9px",borderRadius:6,border:"1px solid rgba(245,158,11,.3)",background:"rgba(245,158,11,.1)",color:C.or,cursor:"pointer",fontSize:10,fontFamily:"monospace",fontWeight:700}}>Edit</button>}{onDel&&<button onClick={()=>onDel(i)} style={{padding:"3px 9px",borderRadius:6,border:"1px solid rgba(248,113,113,.3)",background:"rgba(248,113,113,.1)",color:C.rd,cursor:"pointer",fontSize:10,fontFamily:"monospace",fontWeight:700}}>Del</button>}</div></td></tr>)}</tbody></table></div>;}
+function MTbl({cols,rows,onEdit,onDel}){
+  const cList=Array.isArray(cols)?cols:[];
+  const rList=Array.isArray(rows)?rows:[];
+  return <div style={{...ss.card,overflowX:"auto"}}><table style={{borderCollapse:"collapse",width:"100%"}}><thead><tr style={{background:"#060C1A"}}>{cList.map((c,i)=><th key={i} style={ss.th}>{c}</th>)}<th style={{...ss.th,width:110}}>Actions</th></tr></thead><tbody>{rList.length===0?<tr><td colSpan={cList.length+1} style={{...ss.td,textAlign:"center",color:"#334155",padding:28}}>No records</td></tr>:rList.map((r,i)=><tr key={i} style={{background:i%2===0?"transparent":"rgba(255,255,255,0.02)",transition:"background .15s"}} onMouseEnter={e=>e.currentTarget.style.background="rgba(245,158,11,0.06)"} onMouseLeave={e=>e.currentTarget.style.background=i%2===0?"transparent":"rgba(255,255,255,0.02)"}>{(Array.isArray(r)?r:[]).map((c,j)=><td key={j} style={ss.td}>{c}</td>)}<td style={ss.td}><div style={{display:"flex",gap:4}}>{onEdit&&<button onClick={()=>onEdit(i)} style={{padding:"3px 9px",borderRadius:6,border:"1px solid rgba(245,158,11,.3)",background:"rgba(245,158,11,.1)",color:C.or,cursor:"pointer",fontSize:10,fontFamily:"monospace",fontWeight:700}}>Edit</button>}{onDel&&<button onClick={()=>onDel(i)} style={{padding:"3px 9px",borderRadius:6,border:"1px solid rgba(248,113,113,.3)",background:"rgba(248,113,113,.1)",color:C.rd,cursor:"pointer",fontSize:10,fontFamily:"monospace",fontWeight:700}}>Del</button>}</div></td></tr>)}</tbody></table></div>;
+}
 
 function Clock(){const[now,setNow]=useState(new Date());useEffect(()=>{const t=setInterval(()=>setNow(new Date()),1000);return()=>clearInterval(t);},[]);const h=now.getHours(),m=now.getMinutes(),s=now.getSeconds(),ampm=h>=12?"PM":"AM",hh=String(h%12||12).padStart(2,"0"),mm=String(m).padStart(2,"0"),ss2=String(s).padStart(2,"0");return <div style={{textAlign:"right",lineHeight:1.3}}><div style={{color:C.or,fontFamily:"monospace",fontWeight:700,fontSize:14,letterSpacing:1.5}}>{hh}:{mm}:{ss2}<span style={{fontSize:10,color:C.gr,marginLeft:4}}>{ampm}</span></div><div style={{color:"#334155",fontSize:10}}>{DAYS[now.getDay()]} {now.getDate()} {MONTHS[now.getMonth()]} {now.getFullYear()}</div></div>;}
 
@@ -1371,11 +1401,11 @@ function BackupRestoreModal({isOpen, onClose, data, setData, masters, setMasters
       inventory: { name: "Inventory_Stock.csv", arr: data.inventory },
       attendance: { name: "HR_Attendance.csv", arr: data.attendance },
       vouchers: { name: "Vouchers_Ledger.csv", arr: data.vouchers },
-      sites: { name: "Masters_Sites.csv", arr: masters.sites },
-      clients: { name: "Masters_Clients.csv", arr: masters.clients },
-      vendors: { name: "Masters_Vendors.csv", arr: masters.vendors },
-      items: { name: "Masters_Items.csv", arr: masters.items },
-      services: { name: "Masters_Services.csv", arr: masters.services },
+      sites: { name: "Masters_Sites.csv", arr: masters.sites || [] },
+      clients: { name: "Masters_Clients.csv", arr: masters.clients || [] },
+      vendors: { name: "Masters_Vendors.csv", arr: masters.vendors || [] },
+      items: { name: "Masters_Items.csv", arr: masters.items || [] },
+      services: { name: "Masters_Services.csv", arr: masters.services || [] },
     };
     const item = exportMap[type];
     if (!item || !item.arr || !item.arr.length) return alert("No records available to export for " + type);
@@ -1709,6 +1739,54 @@ function BackupRestoreModal({isOpen, onClose, data, setData, masters, setMasters
   );
 }
 
+class ErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+  static getDerivedStateFromError(error) {
+    return { hasError: true, error };
+  }
+  componentDidCatch(error, errorInfo) {
+    console.error("SiteLedger UI Error caught by ErrorBoundary:", error, errorInfo);
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div style={{minHeight:"100vh",background:"#080E1C",color:"#F87171",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:24,fontFamily:"monospace"}}>
+          <div style={{background:"#0D1627",border:"1px solid #F87171",borderRadius:12,padding:32,maxWidth:600,width:"100%",textAlign:"center",boxShadow:"0 10px 25px rgba(0,0,0,0.5)"}}>
+            <div style={{fontSize:40,marginBottom:12}}>⚠️</div>
+            <h2 style={{color:"#F87171",fontSize:18,marginBottom:8}}>Something went wrong in the view</h2>
+            <p style={{color:"#94A3B8",fontSize:12,marginBottom:16,lineHeight:1.5}}>
+              {this.state.error?.message || "An unexpected error occurred while rendering."}
+            </p>
+            <div style={{display:"flex",gap:12,justifyContent:"center",flexWrap:"wrap"}}>
+              <button
+                onClick={()=>window.location.reload()}
+                style={{background:"#2DD4BF",color:"#080E1C",border:"none",padding:"10px 20px",borderRadius:6,fontWeight:700,cursor:"pointer",fontSize:12}}
+              >
+                🔄 Reload App
+              </button>
+              <button
+                onClick={()=>{
+                  if(window.confirm("Reset Masters to defaults? Your transactions will remain safe.")){
+                    localStorage.removeItem("sl_masters");
+                    window.location.reload();
+                  }
+                }}
+                style={{background:"transparent",color:"#F59E0B",border:"1px solid #F59E0B",padding:"10px 20px",borderRadius:6,fontWeight:700,cursor:"pointer",fontSize:12}}
+              >
+                ⚙️ Reset Masters Cache
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export default function App(){
   const[user,setUser]=useState(getSessionUser);
   const[settings,setSettings]=useState(getSettings);
@@ -1727,7 +1805,11 @@ export default function App(){
 
   if(!user) return <Login onLogin={handleLogin}/>;
 
-  return <Main user={user} onLogout={handleLogout} settings={settings} setSettings={v=>{setSettings(v);saveSettings(v);}}/>;
+  return (
+    <ErrorBoundary>
+      <Main user={user} onLogout={handleLogout} settings={settings} setSettings={v=>{setSettings(v);saveSettings(v);}}/>
+    </ErrorBoundary>
+  );
 };
 
 /* ══════════ MODULE CONFIG ══════════ */
@@ -1799,7 +1881,7 @@ function Main({user,onLogout,settings,setSettings}){
   useEffect(()=>{persistMasters(masters);},[masters]);
 
   const sf=(f,v)=>setForm(p=>({...p,[f]:v}));
-  const co=masters.company;
+  const co=masters.company||INIT_M.company;
   const userModAccess=user.moduleAccess||ROLE_ACCESS[user.role]||[];
   const can=t=>userModAccess.includes(t);
 
@@ -1874,14 +1956,14 @@ function Main({user,onLogout,settings,setSettings}){
       matreceipt:{field:"grnNo",prefix:extra&&extra.docType==="SRN"?"SRN":"GRN",arr:data.materialReceipts},
     };
     const dn=docNums[mod];
-    const base2={gst:18,tds:2,days:26,siteId:site==="ALL"?"":site,via:"bank",accountId:(masters.banks[0]||{}).id||"",lineItems:[{desc:"",item:"",hsn:"",qty:1,unit:"",rate:0,gst:18,disc:0}]};
+    const base2={gst:18,tds:2,days:26,siteId:site==="ALL"?"":site,via:"bank",accountId:((masters.banks||[])[0]||{}).id||"",lineItems:[{desc:"",item:"",hsn:"",qty:1,unit:"",rate:0,gst:18,disc:0}]};
     if(dn&&dn.field){base2[dn.field]=nextDocNo(dn.prefix,dn.arr||[],dn.field);}
     setForm({...base2,...(extra||{})});
     setModal({t:"txn",mod});
   };
   const openEdit=(mod,item)=>{setForm({...item,lineItems:item.lineItems&&item.lineItems.length?item.lineItems:[{desc:item.desc||"",hsn:"",qty:1,unit:"",rate:item.basic||0,gst:item.gst||18,disc:0}]});setModal({t:"txn",mod,oid:item.id});};
   const openMAdd=(key)=>{setForm({});setModal({t:"master",key});};
-  const openMEdit=(key,idx)=>{setForm({...masters[key][idx]});setModal({t:"master",key,oidx:idx});};
+  const openMEdit=(key,idx)=>{setForm({...((masters[key]||[])[idx]||{})});setModal({t:"master",key,oidx:idx});};
   const saveTxn=key=>{saveRec(key,form);setModal(null);setForm({});};
   const doDelete=()=>{if(del.isM)delM(del.key,del.idx);else delRec(del.key,del.id);setDel(null);};
   const saveM=(key,item)=>{if(checkApproval(modal.oidx!=null?"edit":"add","master",key,item,modal.oidx))return;updM(key,arr=>modal.oidx!=null?arr.map((x,i)=>i===modal.oidx?{...item,id:x.id}:x):[...arr,{...item,id:uid()}]);};
@@ -1889,12 +1971,12 @@ function Main({user,onLogout,settings,setSettings}){
   const fData=useMemo(()=>{if(site==="ALL")return data;const f={};["sales","saleOrders","purchases","purchaseOrders","expenses","payroll","attendance","dpr","materialReceipts","estimates","proforma","debitNotes","creditNotes","jobOrders","purchaseRequisitions","issues","siteDocs","otherIncome","transfers","ccs"].forEach(k=>{f[k]=(data[k]||[]).filter(x=>!x.siteId||x.siteId===site);});return{...data,...f};},[data,site]);
   const rData=useMemo(()=>{const filt=(arr,dk="date")=>(arr||[]).filter(x=>inPeriod(x[dk],rpFrom,rpTo));return{sales:filt(fData.sales),purchases:filt(fData.purchases),expenses:filt(fData.expenses),payroll:filt(fData.payroll,"month"),vouchers:filt(data.vouchers),bankTxns:filt(data.bankTxns),pettyTxns:filt(data.pettyTxns),debitNotes:filt(fData.debitNotes||[]),creditNotes:filt(fData.creditNotes||[])};},[fData,data,rpFrom,rpTo]);
 
-  const sName=id=>{if(id==="CONSULTANCY")return"Consultancy";if(id==="OFFICE")return"Head Office";if(id==="GODOWN")return"Godown";return(masters.sites.find(s=>s.id===id)||{}).name||id||"—";};
-  const gName=id=>(masters.godowns.find(g=>g.id===id)||{}).name||id||"—";
-  const bName=id=>(masters.banks.find(b=>b.id===id)||{}).name||id||"—";
-  const pcName=id=>(masters.pettyCash.find(p=>p.id===id)||{}).name||id||"—";
+  const sName=id=>{if(id==="CONSULTANCY")return"Consultancy";if(id==="OFFICE")return"Head Office";if(id==="GODOWN")return"Godown";return((masters.sites||[]).find(s=>s.id===id)||{}).name||id||"—";};
+  const gName=id=>((masters.godowns||[]).find(g=>g.id===id)||{}).name||id||"—";
+  const bName=id=>((masters.banks||[]).find(b=>b.id===id)||{}).name||id||"—";
+  const pcName=id=>((masters.pettyCash||[]).find(p=>p.id===id)||{}).name||id||"—";
 
-  const openRcv=(key,item)=>{const tot=key==="sales"||key==="debitNotes"?cS(item).net:key==="purchases"||key==="creditNotes"?cP(item).tot:key==="payroll"?cW(item).net:(item.amt||0);setForm({...item,_tot:tot,_bal:Math.max(0,tot-(item.paidAmt||0)),payAdd:"",via:"bank",accountId:(masters.banks[0]||{}).id||"",payDate:new Date().toISOString().slice(0,10),payRef:""});setModal({t:"rcv",key,oid:item.id,isSale:["sales","debitNotes"].includes(key)});};
+  const openRcv=(key,item)=>{const tot=key==="sales"||key==="debitNotes"?cS(item).net:key==="purchases"||key==="creditNotes"?cP(item).tot:key==="payroll"?cW(item).net:(item.amt||0);setForm({...item,_tot:tot,_bal:Math.max(0,tot-(item.paidAmt||0)),payAdd:"",via:"bank",accountId:((masters.banks||[])[0]||{}).id||"",payDate:new Date().toISOString().slice(0,10),payRef:""});setModal({t:"rcv",key,oid:item.id,isSale:["sales","debitNotes"].includes(key)});};
   const saveRcvPay=()=>{
     const add=Number(form.payAdd)||0;if(add<=0)return;
     if(checkApproval("receive_pay", "txn", modal.key, {...form, _add:add, _isSale:modal.isSale, _oid:modal.oid}, modal.oid)) { setModal(null); setForm({}); return; }
@@ -1966,7 +2048,7 @@ function Main({user,onLogout,settings,setSettings}){
 
   /* Open direct bank debit/credit modal */
   const openBankEntry=(bankId)=>{
-    setForm({date:new Date().toISOString().slice(0,10),bankId:bankId||(masters.banks[0]||{}).id||"",type:"Cr",amt:"",desc:"",ref:"",tdsAmt:0,tcsAmt:0});
+    setForm({date:new Date().toISOString().slice(0,10),bankId:bankId||((masters.banks||[])[0]||{}).id||"",type:"Cr",amt:"",desc:"",ref:"",tdsAmt:0,tcsAmt:0});
     setModal({t:"bankEntry"});
   };
   const saveBankEntry=()=>{
@@ -1978,7 +2060,7 @@ function Main({user,onLogout,settings,setSettings}){
 
   /* Open cheque modal */
   const openCheque=(item)=>{
-    setForm(item?{...item}:{date:new Date().toISOString().slice(0,10),type:"received",chequeNo:"",bankId:(masters.banks[0]||{}).id||"",party:"",amt:"",dueDate:"",status:"Pending",desc:"",tdsAmt:0});
+    setForm(item?{...item}:{date:new Date().toISOString().slice(0,10),type:"received",chequeNo:"",bankId:((masters.banks||[])[0]||{}).id||"",party:"",amt:"",dueDate:"",status:"Pending",desc:"",tdsAmt:0});
     setModal({t:"cheque",oid:item?item.id:null});
   };
   const saveCheque=()=>{
@@ -1994,7 +2076,7 @@ function Main({user,onLogout,settings,setSettings}){
   const getJoProgress=joId=>{if(!joId)return[];const jo=(data.jobOrders||[]).find(j=>j.id===joId);if(!jo)return[];return(jo.tasks||[]).map(t=>{const completed=(data.dpr||[]).filter(d=>d.jobOrderId===joId).reduce((a,d)=>{const e=(d.entries||[]).find(en=>en.taskId===t.id);return a+(e?e.completedQty:0);},0);return{desc:t.name,unit:t.unit,estimated:t.qty,completed:Math.round(completed*100)/100,balance:Math.max(0,t.qty-completed)};});};
 
   /* KPIs */
-  const k=useMemo(()=>{const s=fData.sales||[],pu=fData.purchases||[],ex=fData.expenses||[],py=fData.payroll||[];const dn=fData.debitNotes||[],cn=fData.creditNotes||[];const tB=s.reduce((a,b)=>a+cS(b).basic,0)+dn.reduce((a,b)=>a+cS(b).basic,0),tG=s.reduce((a,b)=>a+cS(b).g,0),tTDS=s.reduce((a,b)=>a+cS(b).td,0);const pB=pu.reduce((a,b)=>a+cP(b).b,0),pG=pu.reduce((a,b)=>a+cP(b).ga,0);const tE=ex.reduce((a,b)=>a+b.amt,0),tP=py.reduce((a,b)=>a+cW(b).net,0);const profit=tB-pB-tE-tP;const totalBankBal=masters.banks.reduce((a,b)=>a+getBankBal(data.bankTxns||[],masters.banks,b.id),0);const totalPettyBal=masters.pettyCash.reduce((a,b)=>a+getPettyBal(data.pettyTxns||[],masters.pettyCash,b.id),0);return{tB,tG,tTDS,net:tB+tG-tTDS,pB,pG,tE,tP,profit,margin:tB?(profit/tB*100).toFixed(1):0,totalBankBal,totalPettyBal};},[fData,data,masters]);
+  const k=useMemo(()=>{const s=fData.sales||[],pu=fData.purchases||[],ex=fData.expenses||[],py=fData.payroll||[];const dn=fData.debitNotes||[],cn=fData.creditNotes||[];const tB=s.reduce((a,b)=>a+cS(b).basic,0)+dn.reduce((a,b)=>a+cS(b).basic,0),tG=s.reduce((a,b)=>a+cS(b).g,0),tTDS=s.reduce((a,b)=>a+cS(b).td,0);const pB=pu.reduce((a,b)=>a+cP(b).b,0),pG=pu.reduce((a,b)=>a+cP(b).ga,0);const tE=ex.reduce((a,b)=>a+b.amt,0),tP=py.reduce((a,b)=>a+cW(b).net,0);const profit=tB-pB-tE-tP;const totalBankBal=(masters.banks||[]).reduce((a,b)=>a+getBankBal(data.bankTxns||[],masters.banks||[],b.id),0);const totalPettyBal=(masters.pettyCash||[]).reduce((a,b)=>a+getPettyBal(data.pettyTxns||[],masters.pettyCash||[],b.id),0);return{tB,tG,tTDS,net:tB+tG-tTDS,pB,pG,tE,tP,profit,margin:tB?(profit/tB*100).toFixed(1):0,totalBankBal,totalPettyBal};},[fData,data,masters]);
 
   /* TDS / TCS summary */
   const tdsTcsSummary=useMemo(()=>{
@@ -2027,8 +2109,8 @@ function Main({user,onLogout,settings,setSettings}){
 
   /* Balance Sheet computation */
   const balanceSheet=useMemo(()=>{
-    const bankBal=masters.banks.reduce((a,b)=>a+getBankBal(data.bankTxns||[],masters.banks,b.id),0);
-    const pettyBal=masters.pettyCash.reduce((a,b)=>a+getPettyBal(data.pettyTxns||[],masters.pettyCash,b.id),0);
+    const bankBal=(masters.banks||[]).reduce((a,b)=>a+getBankBal(data.bankTxns||[],masters.banks||[],b.id),0);
+    const pettyBal=(masters.pettyCash||[]).reduce((a,b)=>a+getPettyBal(data.pettyTxns||[],masters.pettyCash||[],b.id),0);
     const receivables=(rData.sales||[]).reduce((a,s)=>{const c=cS(s);return a+Math.max(0,c.net-(s.paidAmt||0));},0);
     const invValue=(data.inventory||[]).reduce((a,i)=>a+(i.close||0)*(i.rate||0),0);
     const loansGiven=(data.loans||[]).filter(l=>["given","advance"].includes(l.loanType)&&l.status==="Active").reduce((a,l)=>a+l.amt,0);
@@ -2066,11 +2148,11 @@ function Main({user,onLogout,settings,setSettings}){
   const SITE_LIST=[
     {id:"ALL",name:"All Sites"},
     {id:"OFFICE",name:"🏢 Head Office"},
-    ...masters.sites.map(s=>({id:s.id,name:s.name}))
+    ...(masters.sites||[]).map(s=>({id:s.id,name:s.name}))
   ];
-  const siteOpts=[{v:"",l:"Select Site"},{v:"CONSULTANCY",l:"🎓 Consultancy"},{v:"OFFICE",l:"🏢 Head Office"},{v:"GODOWN",l:"🏭 Godown"},...masters.sites.map(s=>({v:s.id,l:s.name}))];
-  const bankOpts=masters.banks.map(b=>({v:b.id,l:b.name}));
-  const pettyOpts=masters.pettyCash.map(p=>({v:p.id,l:p.name}));
+  const siteOpts=[{v:"",l:"Select Site"},{v:"CONSULTANCY",l:"🎓 Consultancy"},{v:"OFFICE",l:"🏢 Head Office"},{v:"GODOWN",l:"🏭 Godown"},...(masters.sites||[]).map(s=>({v:s.id,l:s.name}))];
+  const bankOpts=(masters.banks||[]).map(b=>({v:b.id,l:b.name}));
+  const pettyOpts=(masters.pettyCash||[]).map(p=>({v:p.id,l:p.name}));
   const gOpts=[0,5,12,18,28];
   const TABS=MOD_GROUPS.filter(t=>can(t.id));
   const MTABS=[
@@ -2170,7 +2252,7 @@ function Main({user,onLogout,settings,setSettings}){
               const name=prompt("Enter Document Name (e.g. Pile Load Test Report Rev-1.pdf):");
               if(!name)return;
               const type=prompt("Document Type (PDF / DWG / DOCX / XLSX):","PDF");
-              const newDoc={id:uid(),siteId:site==="ALL"?(masters.sites[0]||{}).id||"s1":site,name,type:type||"PDF",date:new Date().toISOString().slice(0,10),size:"2.4 MB"};
+              const newDoc={id:uid(),siteId:site==="ALL"?((masters.sites||[])[0]||{}).id||"s1":site,name,type:type||"PDF",date:new Date().toISOString().slice(0,10),size:"2.4 MB"};
               upd("siteDocs",arr=>[...arr,newDoc]);
             }} color={C.tl} icon="＋">Upload Document</Btn>}
             {tab==="masters"&&can("masters")&&<Btn onClick={()=>openMAdd(mTab)} color={C.or} icon="＋">Add</Btn>}
@@ -2248,7 +2330,7 @@ function Main({user,onLogout,settings,setSettings}){
                   </div>
                   <div>
                     <div style={{color:C.si, fontSize:10}}>Active Project Sites</div>
-                    <div style={{color:C.pu, fontSize:16, fontWeight:700, fontFamily:"monospace"}}>{masters.sites.filter(s=>s.status==="Active").length} Sites</div>
+                    <div style={{color:C.pu, fontSize:16, fontWeight:700, fontFamily:"monospace"}}>{(masters.sites||[]).filter(s=>s.status==="Active").length} Sites</div>
                     <div style={{color:C.gr, fontSize:9, marginTop:2}}>{(data.jobOrders||[]).length} Active Job Orders</div>
                   </div>
                 </div>
@@ -2261,8 +2343,8 @@ function Main({user,onLogout,settings,setSettings}){
             <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:10,marginBottom:10}}>
               <KCard icon="💰" label="Revenue" value={INR(k.tB)} sub={"GST "+INR(k.tG)} color={C.tl}/>
               <KCard icon="📈" label="Gross Profit" value={INR(k.profit)} sub={"Margin "+k.margin+"%"} color={k.profit>=0?C.gn:C.rd}/>
-              <KCard icon="🏦" label="Bank Balance" value={INR(k.totalBankBal)} sub={masters.banks.length+" accounts"} color={C.or}/>
-              <KCard icon="💵" label="Petty Cash" value={INR(k.totalPettyBal)} sub={masters.pettyCash.length+" books"} color={C.pu}/>
+              <KCard icon="🏦" label="Bank Balance" value={INR(k.totalBankBal)} sub={(masters.banks||[]).length+" accounts"} color={C.or}/>
+              <KCard icon="💵" label="Petty Cash" value={INR(k.totalPettyBal)} sub={(masters.pettyCash||[]).length+" books"} color={C.pu}/>
             </div>
             <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:10}}>
               <KCard icon="🛒" label="Material Cost" value={INR(k.pB)} sub={"ITC "+INR(k.pG)} color={C.rd}/>
@@ -2475,7 +2557,7 @@ function Main({user,onLogout,settings,setSettings}){
           
           {dprSub==="dpr"&&<div>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12,flexWrap:"wrap",gap:8}}>
-              <Sel val={dprSite} onChange={setDprSite} opts={[{v:"all",l:"All Sites"},...masters.sites.map(s=>({v:s.id,l:s.name}))]}/>
+              <Sel val={dprSite} onChange={setDprSite} opts={[{v:"all",l:"All Sites"},...(masters.sites||[]).map(s=>({v:s.id,l:s.name}))]}/>
               <Btn onClick={()=>openAdd("dpr")} color={C.bl} icon="＋">Add DPR (against Job Order)</Btn>
             </div>
             {(data.dpr||[]).filter(d=>dprSite==="all"||d.siteId===dprSite).map((d,di)=>{
@@ -2716,7 +2798,7 @@ function Main({user,onLogout,settings,setSettings}){
                       <button onClick={()=>convertSoToJo(r)} style={{padding:"3px 8px",borderRadius:6,border:"1px solid rgba(245,158,11,.4)",background:"rgba(245,158,11,.12)",color:C.or,cursor:"pointer",fontSize:10,fontFamily:"monospace",fontWeight:700,whiteSpace:"nowrap"}}>→ Job Order</button>
                       {r.status==="Active"&&<button onClick={()=>convertSoToInv(r)} style={{padding:"3px 8px",borderRadius:6,border:"1px solid rgba(52,211,153,.4)",background:"rgba(52,211,153,.12)",color:C.gn,cursor:"pointer",fontSize:10,fontFamily:"monospace",fontWeight:700,whiteSpace:"nowrap"}}>→ Invoice</button>}
                       <button onClick={()=>setModal({t:"soProgress",so:r})} style={{padding:"3px 8px",borderRadius:6,border:"1px solid rgba(45,212,191,.3)",background:"rgba(45,212,191,.1)",color:C.tl,cursor:"pointer",fontSize:10,fontFamily:"monospace",fontWeight:700}}>📊</button>
-                      <button onClick={()=>{genInv({...r,inv:r.id},co,masters.clients.find(c=>c.name===r.client),{isEstimate:true,siteName:sName(r.siteId),soObj:r});}} style={{padding:"3px 8px",borderRadius:6,border:"1px solid rgba(167,139,250,.3)",background:"rgba(167,139,250,.1)",color:C.pu,cursor:"pointer",fontSize:10,fontFamily:"monospace",fontWeight:700}}>🖨</button>
+                      <button onClick={()=>{genInv({...r,inv:r.id},co,(masters.clients||[]).find(c=>c.name===r.client),{isEstimate:true,siteName:sName(r.siteId),soObj:r});}} style={{padding:"3px 8px",borderRadius:6,border:"1px solid rgba(167,139,250,.3)",background:"rgba(167,139,250,.1)",color:C.pu,cursor:"pointer",fontSize:10,fontFamily:"monospace",fontWeight:700}}>🖨</button>
                       <button onClick={()=>openEdit("so",r)} style={{padding:"3px 8px",borderRadius:6,border:"1px solid rgba(245,158,11,.3)",background:"rgba(245,158,11,.1)",color:C.or,cursor:"pointer",fontSize:10,fontFamily:"monospace",fontWeight:700}}>Edit</button>
                       <button onClick={()=>setDel({key:"saleOrders",id:r.id,label:r.desc})} style={{padding:"3px 8px",borderRadius:6,border:"1px solid rgba(248,113,113,.3)",background:"rgba(248,113,113,.1)",color:C.rd,cursor:"pointer",fontSize:10,fontFamily:"monospace",fontWeight:700}}>Del</button>
                     </div></td>
@@ -2742,7 +2824,7 @@ function Main({user,onLogout,settings,setSettings}){
                 const e=byStatus(fData.sales||[],s=>cS(s).net)[i];
                 const so=(data.saleOrders||[]).find(s=>s.id===e.soId);
                 const jo=(data.jobOrders||[]).find(j=>j.id===(e.joId||e.jobOrderId)||(e.soId&&j.soId===e.soId));
-                const cl=masters.clients.find(c=>c.name===e.client);
+                const cl=(masters.clients||[]).find(c=>c.name===e.client);
                 const abst=so?getSoProgress(e.soId).map((p,idx)=>{const il=e.lineItems&&e.lineItems[idx];return{...p,thisBill:il?il.qty:0};}):null;
                 genInv(e,co,cl,{soAbstract:abst,siteName:sName(e.siteId),soObj:so,joObj:jo});
               }}
@@ -2798,7 +2880,7 @@ function Main({user,onLogout,settings,setSettings}){
                   }} style={{padding:"2px 8px",borderRadius:5,border:"1px solid "+C.gn,background:G(C.gn,0.1),color:C.gn,cursor:"pointer",fontSize:9,fontFamily:"monospace"}}>Convert SO</button>
                   <button onClick={()=>{
                     const soObj = (data.saleOrders||[]).find(s=>s.id===r.convertedSoId);
-                    const cl = masters.clients.find(c=>c.name===r.client);
+                    const cl = (masters.clients||[]).find(c=>c.name===r.client);
                     genInv(r, co, cl, {isEstimate:true, siteName:sName(r.siteId), soObj});
                   }} style={{padding:"2px 6px",borderRadius:5,border:"1px solid "+C.or,background:"transparent",color:C.or,cursor:"pointer",fontSize:9,fontFamily:"monospace"}}>Print</button>
                   {["Admin","Manager","Owner"].includes(user.role) && (
@@ -2817,7 +2899,7 @@ function Main({user,onLogout,settings,setSettings}){
               rows={(fData.proforma||[]).map(r=>{const li=calcLI(r.lineItems||[]);return[r.date,sName(r.siteId),r.client,<b key="p" style={{color:C.pu}}>{r.pfNo}</b>,r.desc,<b key="v" style={{color:C.or}}>{INR(li.total)}</b>,r.validTill||"—"];})}
               onEdit={i=>openEdit("proforma",fData.proforma[i])}
               onDel={i=>setDel({key:"proforma",id:fData.proforma[i].id,label:fData.proforma[i].desc})}
-              onPrint={i=>{const e=fData.proforma[i];genInv(e,co,masters.clients.find(c=>c.name===e.client),{isProforma:true});}}
+              onPrint={i=>{const e=fData.proforma[i];genInv(e,co,(masters.clients||[]).find(c=>c.name===e.client),{isProforma:true});}}
               csvName="proforma"/>
           </div>}
 
@@ -2830,7 +2912,7 @@ function Main({user,onLogout,settings,setSettings}){
               onEdit={i=>openEdit("debitNote",byStatus(fData.debitNotes||[],d=>cS(d).net)[i])}
               onDel={i=>{const e=byStatus(fData.debitNotes||[],d=>cS(d).net)[i];setDel({key:"debitNotes",id:e.id,label:e.dnNo});}}
               onRcv={i=>openRcv("debitNotes",byStatus(fData.debitNotes||[],d=>cS(d).net)[i])} rcvLabel="Receive"
-              onPrint={i=>{const e=byStatus(fData.debitNotes||[],d=>cS(d).net)[i];genInv(e,co,masters.clients.find(c=>c.name===e.client),{isDebit:true});}}
+              onPrint={i=>{const e=byStatus(fData.debitNotes||[],d=>cS(d).net)[i];genInv(e,co,(masters.clients||[]).find(c=>c.name===e.client),{isDebit:true});}}
               csvName="debit_notes"/>
           </div>}
         </div>}
@@ -2985,7 +3067,7 @@ function Main({user,onLogout,settings,setSettings}){
                 <span key="p" style={{color:C.rd}}>{INR(tv-recv)}</span>,
                 <Tag key="s" c={r.status==="Active"?"g":"r"} ch={r.status}/>,
                 <div key="act" style={{display:"flex",gap:4,flexWrap:"wrap"}}>
-                  <button onClick={()=>genPOPrint(r,co,masters.vendors.find(v=>v.name===r.vendor),{dataRef:data,siteName:sName(r.siteId)})} style={{padding:"3px 8px",borderRadius:5,border:"1px solid "+C.pu,background:G(C.pu,0.1),color:C.pu,cursor:"pointer",fontSize:9,fontFamily:"monospace",fontWeight:700}}>🖨 2-Page PO</button>
+                  <button onClick={()=>genPOPrint(r,co,(masters.vendors||[]).find(v=>v.name===r.vendor),{dataRef:data,siteName:sName(r.siteId)})} style={{padding:"3px 8px",borderRadius:5,border:"1px solid "+C.pu,background:G(C.pu,0.1),color:C.pu,cursor:"pointer",fontSize:9,fontFamily:"monospace",fontWeight:700}}>🖨 2-Page PO</button>
                   <button onClick={()=>openAdd("matreceipt",{poId:r.id,siteId:r.siteId,vendor:r.vendor,item:r.lineItems?.[0]?.item||"",qty:r.lineItems?.[0]?.qty||1,unit:r.lineItems?.[0]?.unit||"Nos",rate:r.lineItems?.[0]?.rate||0,gst:r.lineItems?.[0]?.gst||18,docType:"GRN"})} style={{padding:"3px 8px",borderRadius:5,border:"1px solid "+C.gn,background:G(C.gn,0.1),color:C.gn,cursor:"pointer",fontSize:9,fontFamily:"monospace",fontWeight:700}}>📦 GRN</button>
                   <button onClick={()=>openAdd("matreceipt",{poId:r.id,siteId:r.siteId,vendor:r.vendor,item:r.lineItems?.[0]?.item||"",qty:r.lineItems?.[0]?.qty||1,unit:r.lineItems?.[0]?.unit||"Nos",rate:r.lineItems?.[0]?.rate||0,gst:r.lineItems?.[0]?.gst||18,docType:"SRN"})} style={{padding:"3px 8px",borderRadius:5,border:"1px solid "+C.tl,background:G(C.tl,0.1),color:C.tl,cursor:"pointer",fontSize:9,fontFamily:"monospace",fontWeight:700}}>🛠 SRN</button>
                 </div>
@@ -3069,15 +3151,15 @@ function Main({user,onLogout,settings,setSettings}){
               💡 <b>Input Rates &amp; Vendor Rate Memory</b>: Retains real historical prices quoted by vendors across projects to empower strategic procurement.
             </div>
             <MTbl cols={["Type","Item / Input Service","UOM","Standard Rate","GST%","Vendor Rate Memory"]} rows={(masters.inputRates||[]).map(r=>[
-              <Tag key="t" c={r.type==="material"?"o":r.type==="service"?"b":r.type==="labour"?"p":"g"} ch={r.type.toUpperCase()}/>,
-              <b key="n">{r.name}</b>,
-              r.uom,
-              <span key="r" style={{color:C.gn,fontWeight:700}}>{INR(r.rate)}</span>,
-              r.gst+"%",
+              <Tag key="t" c={(r.type==="material"||!r.type)?"o":r.type==="service"?"b":r.type==="labour"?"p":"g"} ch={(r.type||"material").toUpperCase()}/>,
+              <b key="n">{r.name||"—"}</b>,
+              r.uom||"—",
+              <span key="r" style={{color:C.gn,fontWeight:700}}>{INR(r.rate||0)}</span>,
+              (r.gst||0)+"%",
               <div key="m" style={{fontSize:10,color:C.si}}>
-                {(r.vendorRateMemory||[]).map((v,vi)=><div key={vi}>{v.vendor}: <b style={{color:C.or}}>{INR(v.rate)}</b> <span style={{color:C.gr}}>({v.date})</span></div>)}
+                {(r.vendorRateMemory||[]).map((v,vi)=><div key={vi}>{v.vendor}: <b style={{color:C.or}}>{INR(v.rate||0)}</b> <span style={{color:C.gr}}>({v.date||""})</span></div>)}
               </div>
-            ])} onEdit={i=>openMEdit("inputRates",i)} onDel={i=>setDel({key:"inputRates",idx:i,isM:true,label:masters.inputRates[i].name})}/>
+            ])} onEdit={i=>openMEdit("inputRates",i)} onDel={i=>setDel({key:"inputRates",idx:i,isM:true,label:(masters.inputRates||[])[i]?.name||"Input Rate"})}/>
           </div>}
 
           {/* TAB 7: PO RECONCILIATION MATRIX */}
@@ -3152,8 +3234,8 @@ function Main({user,onLogout,settings,setSettings}){
             <div style={{...ss.card,padding:"8px 14px",marginBottom:10,background:G(C.pu,0.06),border:"1px solid "+G(C.pu,0.2)}}><span style={{color:C.pu,fontSize:11}}>Select month and employee to generate a pay slip. Prints 2 copies per A4 page.</span></div>
             <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8,marginBottom:12}}>
               <F label="Month"><input type="month" style={{...ss.inp}} value={form.psMonth||new Date().toISOString().slice(0,7)} onChange={e=>sf("psMonth",e.target.value)}/></F>
-              <F label="Employee"><Sel val={form.psEmp||""} onChange={v=>sf("psEmp",v)} opts={[{v:"",l:"Select Employee"},...masters.labours.map(l=>l.name)]}/></F>
-              <div style={{display:"flex",alignItems:"flex-end",paddingBottom:8}}><Btn full onClick={()=>{const emp=masters.labours.find(l=>l.name===form.psEmp);if(!emp)return alert("Select employee");const pr=(data.payroll||[]).find(p=>p.name===form.psEmp&&p.month===(form.psMonth||""));const pd=pr||{name:form.psEmp,role:emp.role,basic:emp.wage*26,present:26,days:26,month:form.psMonth};const p=cW(pd);const nr=v=>Number(v||0).toLocaleString("en-IN");const buildSlip=(no)=>"<div style='border:1px solid #ccc;padding:16px;font-size:11px;font-family:Arial,sans-serif;margin-bottom:"+(no===1?"4px":"0")+"'><div style='display:flex;justify-content:space-between;border-bottom:2px solid #060C1A;padding-bottom:8px;margin-bottom:10px'><div><div style='font-weight:800;font-size:14px'>"+(co.name||"")+"</div><div style='color:#64748b;font-size:10px'>"+(co.addr||"")+"</div></div><div style='text-align:right'><div style='font-weight:700;font-size:12px;color:#F59E0B'>PAY SLIP</div><div style='font-size:10px;color:#64748b'>"+(form.psMonth||pd.month)+"</div></div></div><table style='width:100%;border-collapse:collapse;font-size:10px'><thead><tr><th style='background:#060C1A;color:#F59E0B;padding:5px 8px;text-align:left'>Earnings</th><th style='background:#060C1A;color:#F59E0B;padding:5px 8px;text-align:right'>Amount</th><th style='background:#060C1A;color:#F87171;padding:5px 8px;text-align:left'>Deductions</th><th style='background:#060C1A;color:#F87171;padding:5px 8px;text-align:right'>Amount</th></tr></thead><tbody><tr><td style='padding:4px 8px;border-bottom:1px solid #f1f5f9'>Basic Earned</td><td style='padding:4px 8px;text-align:right'>"+nr(p.e)+"</td><td style='padding:4px 8px;border-bottom:1px solid #f1f5f9'>PF 12%</td><td style='padding:4px 8px;text-align:right'>"+nr(p.pf)+"</td></tr><tr><td style='padding:4px 8px;border-bottom:1px solid #f1f5f9'>HRA 40%</td><td style='padding:4px 8px;text-align:right'>"+nr(p.h)+"</td><td style='padding:4px 8px;border-bottom:1px solid #f1f5f9'>ESI 0.75%</td><td style='padding:4px 8px;text-align:right'>"+nr(p.esi)+"</td></tr><tr><td style='padding:4px 8px;border-bottom:1px solid #f1f5f9'>Gross</td><td style='padding:4px 8px;text-align:right;font-weight:600'>"+nr(p.gr)+"</td><td style='padding:4px 8px;border-bottom:1px solid #f1f5f9'>Prof Tax + LWF</td><td style='padding:4px 8px;text-align:right'>"+nr(p.pt+(p.lwf||25))+"</td></tr><tr><td colspan=2 style='padding:4px 8px'></td><td style='padding:4px 8px;border-bottom:1px solid #f1f5f9'>TDS</td><td style='padding:4px 8px;text-align:right'>"+nr(p.tds)+"</td></tr><tr style='background:#f8fafc;font-weight:700'><td style='padding:5px 8px'>NET PAYABLE</td><td style='padding:5px 8px;text-align:right;color:#34D399'>"+nr(p.net)+"</td><td style='padding:5px 8px'>Total Deductions</td><td style='padding:5px 8px;text-align:right;color:#F87171'>"+nr(p.ded)+"</td></tr></tbody></table><div style='display:flex;justify-content:space-between;margin-top:12px;font-size:10px;color:#64748b;border-top:1px solid #e2e8f0;padding-top:8px'><span>Employee: "+pd.name+" | Designation: "+pd.role+"</span><span>Sign: ________________</span></div></div>";const fullHtml="<!DOCTYPE html><html><head><meta charset=utf-8><title>Pay Slip</title><style>body{font-family:Arial,sans-serif;margin:20px;padding:0}@media print{body{margin:0}}</style></head><body>"+buildSlip(1)+"<hr style='border:1px dashed #ccc;margin:8px 0'>"+buildSlip(2)+"<div style='text-align:center;padding:12px;margin-top:8px'><button onclick='window.print()' style='background:#F59E0B;color:#000;border:none;padding:8px 24px;border-radius:6px;font-weight:700;cursor:pointer'>Print Pay Slip (2 per page)</button></div></body></html>";try{const blob=new Blob([fullHtml],{type:"text/html"});const url=URL.createObjectURL(blob);window.open(url,"_blank","width=720,height=640");}catch(e){console.error(e);}}} color={C.pu}>🖨 Generate Pay Slip</Btn></div>
+              <F label="Employee"><Sel val={form.psEmp||""} onChange={v=>sf("psEmp",v)} opts={[{v:"",l:"Select Employee"},...(masters.labours||[]).map(l=>l.name)]}/></F>
+              <div style={{display:"flex",alignItems:"flex-end",paddingBottom:8}}><Btn full onClick={()=>{const emp=(masters.labours||[]).find(l=>l.name===form.psEmp);if(!emp)return alert("Select employee");const pr=(data.payroll||[]).find(p=>p.name===form.psEmp&&p.month===(form.psMonth||""));const pd=pr||{name:form.psEmp,role:emp.role,basic:emp.wage*26,present:26,days:26,month:form.psMonth};const p=cW(pd);const nr=v=>Number(v||0).toLocaleString("en-IN");const buildSlip=(no)=>"<div style='border:1px solid #ccc;padding:16px;font-size:11px;font-family:Arial,sans-serif;margin-bottom:"+(no===1?"4px":"0")+"'><div style='display:flex;justify-content:space-between;border-bottom:2px solid #060C1A;padding-bottom:8px;margin-bottom:10px'><div><div style='font-weight:800;font-size:14px'>"+(co.name||"")+"</div><div style='color:#64748b;font-size:10px'>"+(co.addr||"")+"</div></div><div style='text-align:right'><div style='font-weight:700;font-size:12px;color:#F59E0B'>PAY SLIP</div><div style='font-size:10px;color:#64748b'>"+(form.psMonth||pd.month)+"</div></div></div><table style='width:100%;border-collapse:collapse;font-size:10px'><thead><tr><th style='background:#060C1A;color:#F59E0B;padding:5px 8px;text-align:left'>Earnings</th><th style='background:#060C1A;color:#F59E0B;padding:5px 8px;text-align:right'>Amount</th><th style='background:#060C1A;color:#F87171;padding:5px 8px;text-align:left'>Deductions</th><th style='background:#060C1A;color:#F87171;padding:5px 8px;text-align:right'>Amount</th></tr></thead><tbody><tr><td style='padding:4px 8px;border-bottom:1px solid #f1f5f9'>Basic Earned</td><td style='padding:4px 8px;text-align:right'>"+nr(p.e)+"</td><td style='padding:4px 8px;border-bottom:1px solid #f1f5f9'>PF 12%</td><td style='padding:4px 8px;text-align:right'>"+nr(p.pf)+"</td></tr><tr><td style='padding:4px 8px;border-bottom:1px solid #f1f5f9'>HRA 40%</td><td style='padding:4px 8px;text-align:right'>"+nr(p.h)+"</td><td style='padding:4px 8px;border-bottom:1px solid #f1f5f9'>ESI 0.75%</td><td style='padding:4px 8px;text-align:right'>"+nr(p.esi)+"</td></tr><tr><td style='padding:4px 8px;border-bottom:1px solid #f1f5f9'>Gross</td><td style='padding:4px 8px;text-align:right;font-weight:600'>"+nr(p.gr)+"</td><td style='padding:4px 8px;border-bottom:1px solid #f1f5f9'>Prof Tax + LWF</td><td style='padding:4px 8px;text-align:right'>"+nr(p.pt+(p.lwf||25))+"</td></tr><tr><td colspan=2 style='padding:4px 8px'></td><td style='padding:4px 8px;border-bottom:1px solid #f1f5f9'>TDS</td><td style='padding:4px 8px;text-align:right'>"+nr(p.tds)+"</td></tr><tr style='background:#f8fafc;font-weight:700'><td style='padding:5px 8px'>NET PAYABLE</td><td style='padding:5px 8px;text-align:right;color:#34D399'>"+nr(p.net)+"</td><td style='padding:5px 8px'>Total Deductions</td><td style='padding:5px 8px;text-align:right;color:#F87171'>"+nr(p.ded)+"</td></tr></tbody></table><div style='display:flex;justify-content:space-between;margin-top:12px;font-size:10px;color:#64748b;border-top:1px solid #e2e8f0;padding-top:8px'><span>Employee: "+pd.name+" | Designation: "+pd.role+"</span><span>Sign: ________________</span></div></div>";const fullHtml="<!DOCTYPE html><html><head><meta charset=utf-8><title>Pay Slip</title><style>body{font-family:Arial,sans-serif;margin:20px;padding:0}@media print{body{margin:0}}</style></head><body>"+buildSlip(1)+"<hr style='border:1px dashed #ccc;margin:8px 0'>"+buildSlip(2)+"<div style='text-align:center;padding:12px;margin-top:8px'><button onclick='window.print()' style='background:#F59E0B;color:#000;border:none;padding:8px 24px;border-radius:6px;font-weight:700;cursor:pointer'>Print Pay Slip (2 per page)</button></div></body></html>";try{const blob=new Blob([fullHtml],{type:"text/html"});const url=URL.createObjectURL(blob);window.open(url,"_blank","width=720,height=640");}catch(e){console.error(e);}}} color={C.pu}>🖨 Generate Pay Slip</Btn></div>
             </div>
             {form.psEmp&&(()=>{const pr=(data.payroll||[]).filter(p=>p.name===form.psEmp);return pr.length>0&&<div style={{...ss.card,padding:14,marginTop:8}}><div style={{color:C.or,fontWeight:700,marginBottom:8,fontSize:11}}>Payroll History — {form.psEmp}</div>{pr.map((p,i)=>{const cw=cW(p);return<div key={i} style={{display:"flex",justifyContent:"space-between",padding:"5px 0",borderBottom:"1px solid #0A1223",fontSize:11}}><span style={{color:C.si}}>{p.month}</span><span>{p.present}/{p.days} days</span><span style={{color:C.tl}}>Net: {INR(cw.net)}</span><Tag c={pSt(p.paidAmt||0,cw.net)==="Paid"?"g":"r"} ch={pSt(p.paidAmt||0,cw.net)}/></div>;})}  </div>;})()}
           </div>}
@@ -3195,7 +3277,7 @@ function Main({user,onLogout,settings,setSettings}){
             rows={(data.inventory||[]).map(r=>{const low=r.close<=r.min;return[r.locType==="site"?sName(r.locId):gName(r.locId),<Tag key="t" c={r.locType==="site"?"b":"o"} ch={r.locType}/>,<b key="i" style={{color:low?C.rd:"#CBD5E1"}}>{r.item}</b>,r.unit,r.open,<span key="rv" style={{color:C.tl}}>{r.recv}</span>,<span key="u" style={{color:C.rd}}>{r.used}</span>,<b key="cl" style={{color:low?C.rd:C.or}}>{r.close}</b>,r.min,<Tag key="s" c={low?"r":"g"} ch={low?"LOW":"OK"}/>,INR(r.rate),<b key="v" style={{color:C.tl}}>{INR(r.close*r.rate)}</b>];})}
             foot={["","","","","","","","","","","Total",INR((data.inventory||[]).reduce((a,b)=>a+b.close*b.rate,0))]}
             onEdit={i=>openEdit("inventory",data.inventory[i])} onDel={i=>setDel({key:"inventory",id:data.inventory[i].id,label:data.inventory[i].item})} csvName="inventory"/>}
-          {invSub==="godown"&&<div>{masters.godowns.map(g=><div key={g.id} style={{...ss.card,marginBottom:12,overflow:"hidden"}}><div style={{padding:"8px 14px",borderBottom:BD,background:G(C.bl,0.05)}}><b style={{color:C.or}}>{g.name}</b><span style={{color:C.gr,fontSize:10,marginLeft:10}}>{g.loc}</span></div><table style={{borderCollapse:"collapse",width:"100%",fontSize:11}}><thead><tr style={{background:"#060C1A"}}>{["Item","Unit","Opening","Rcvd","Issued","Closing","Min","Status","Value"].map(h=><th key={h} style={ss.th}>{h}</th>)}</tr></thead><tbody>{(data.inventory||[]).filter(i=>i.locType==="godown"&&i.locId===g.id).map((i,idx)=>{const low=i.close<=i.min;return <tr key={idx}><td style={ss.td}>{i.item}</td><td style={ss.td}>{i.unit}</td><td style={ss.td}>{i.open}</td><td style={{...ss.td,color:C.tl}}>{i.recv}</td><td style={{...ss.td,color:C.rd}}>{i.used}</td><td style={{...ss.td,color:low?C.rd:C.or,fontWeight:700}}>{i.close}</td><td style={ss.td}>{i.min}</td><td style={ss.td}><Tag c={low?"r":"g"} ch={low?"LOW":"OK"}/></td><td style={{...ss.td,color:C.tl,fontWeight:700}}>{INR(i.close*i.rate)}</td></tr>;})}</tbody></table></div>)}</div>}
+          {invSub==="godown"&&<div>{(masters.godowns||[]).map(g=><div key={g.id} style={{...ss.card,marginBottom:12,overflow:"hidden"}}><div style={{padding:"8px 14px",borderBottom:BD,background:G(C.bl,0.05)}}><b style={{color:C.or}}>{g.name}</b><span style={{color:C.gr,fontSize:10,marginLeft:10}}>{g.loc}</span></div><table style={{borderCollapse:"collapse",width:"100%",fontSize:11}}><thead><tr style={{background:"#060C1A"}}>{["Item","Unit","Opening","Rcvd","Issued","Closing","Min","Status","Value"].map(h=><th key={h} style={ss.th}>{h}</th>)}</tr></thead><tbody>{(data.inventory||[]).filter(i=>i.locType==="godown"&&i.locId===g.id).map((i,idx)=>{const low=i.close<=i.min;return <tr key={idx}><td style={ss.td}>{i.item}</td><td style={ss.td}>{i.unit}</td><td style={ss.td}>{i.open}</td><td style={{...ss.td,color:C.tl}}>{i.recv}</td><td style={{...ss.td,color:C.rd}}>{i.used}</td><td style={{...ss.td,color:low?C.rd:C.or,fontWeight:700}}>{i.close}</td><td style={ss.td}>{i.min}</td><td style={ss.td}><Tag c={low?"r":"g"} ch={low?"LOW":"OK"}/></td><td style={{...ss.td,color:C.tl,fontWeight:700}}>{INR(i.close*i.rate)}</td></tr>;})}</tbody></table></div>)}</div>}
           {invSub==="recv"&&<div>
             <div style={{display:"flex",justifyContent:"flex-end",gap:8,marginBottom:10}}>
               <Btn onClick={()=>openAdd("matreceipt")} color={C.or} icon="＋">New GRN Entry</Btn>
@@ -3298,14 +3380,14 @@ function Main({user,onLogout,settings,setSettings}){
             <div style={{display:"flex",justifyContent:"flex-end",gap:8,marginBottom:12}}>
               <button onClick={()=>openBankEntry()} style={{padding:"7px 16px",borderRadius:7,border:"1px solid rgba(52,211,153,.4)",background:"rgba(52,211,153,.12)",color:C.gn,cursor:"pointer",fontFamily:"monospace",fontSize:11,fontWeight:700}}>+ Direct Dr / Cr Entry</button>
             </div>
-            <div style={{display:"grid",gridTemplateColumns:"repeat("+Math.min(masters.banks.length,3)+",1fr)",gap:10,marginBottom:14}}>
-              {masters.banks.map(b=>{const bal=getBankBal(data.bankTxns||[],masters.banks,b.id);return <KCard key={b.id} icon="🏦" label={b.name} value={INR(bal)} sub={"A/c …"+b.accNo.slice(-4)} color={bal<0?C.rd:C.tl}/>;})  }
+            <div style={{display:"grid",gridTemplateColumns:"repeat("+Math.min((masters.banks||[]).length||1,3)+",1fr)",gap:10,marginBottom:14}}>
+              {(masters.banks||[]).map(b=>{const bal=getBankBal(data.bankTxns||[],masters.banks||[],b.id);return <KCard key={b.id} icon="🏦" label={b.name} value={INR(bal)} sub={"A/c …"+String(b.accNo||"").slice(-4)} color={bal<0?C.rd:C.tl}/>;})  }
             </div>
-            {masters.banks.map(b=><div key={b.id} style={{...ss.card,marginBottom:14,overflow:"hidden"}}>
+            {(masters.banks||[]).map(b=><div key={b.id} style={{...ss.card,marginBottom:14,overflow:"hidden"}}>
               <div style={{padding:"10px 16px",borderBottom:BD,display:"flex",justifyContent:"space-between",alignItems:"center",background:G(C.bl,0.05)}}>
                 <span style={{color:C.or,fontWeight:700}}>🏦 {b.name}</span>
                 <div style={{display:"flex",gap:8,alignItems:"center"}}>
-                  <span style={{color:C.gr,fontSize:10}}>Opening: {INR(b.openBal)} | Bal: <b style={{color:C.tl}}>{INR(getBankBal(data.bankTxns||[],masters.banks,b.id))}</b></span>
+                  <span style={{color:C.gr,fontSize:10}}>Opening: {INR(b.openBal||0)} | Bal: <b style={{color:C.tl}}>{INR(getBankBal(data.bankTxns||[],masters.banks||[],b.id))}</b></span>
                   <button onClick={()=>openBankEntry(b.id)} style={{padding:"3px 10px",borderRadius:6,border:"1px solid rgba(52,211,153,.4)",background:"rgba(52,211,153,.1)",color:C.gn,cursor:"pointer",fontFamily:"monospace",fontSize:10,fontWeight:700}}>+ Entry</button>
                 </div>
               </div>
@@ -3315,12 +3397,12 @@ function Main({user,onLogout,settings,setSettings}){
             </div>)}
           </div>}
           {accSub==="petty"&&<div>
-            <div style={{display:"grid",gridTemplateColumns:"repeat("+Math.min(masters.pettyCash.length,3)+",1fr)",gap:10,marginBottom:14}}>
-              {masters.pettyCash.map(p=>{const bal=getPettyBal(data.pettyTxns||[],masters.pettyCash,p.id);return <KCard key={p.id} icon="💵" label={p.name} value={INR(bal)} sub={"Keeper: "+p.keeper} color={bal<0?C.rd:C.or}/>;})  }
+            <div style={{display:"grid",gridTemplateColumns:"repeat("+Math.min((masters.pettyCash||[]).length||1,3)+",1fr)",gap:10,marginBottom:14}}>
+              {(masters.pettyCash||[]).map(p=>{const bal=getPettyBal(data.pettyTxns||[],masters.pettyCash||[],p.id);return <KCard key={p.id} icon="💵" label={p.name} value={INR(bal)} sub={"Keeper: "+(p.keeper||"—")} color={bal<0?C.rd:C.or}/>;})  }
             </div>
-            {masters.pettyCash.map(p=><div key={p.id} style={{...ss.card,marginBottom:14,overflow:"hidden"}}>
+            {(masters.pettyCash||[]).map(p=><div key={p.id} style={{...ss.card,marginBottom:14,overflow:"hidden"}}>
               <div style={{padding:"10px 16px",borderBottom:BD,display:"flex",justifyContent:"space-between",alignItems:"center",background:G(C.or,0.05)}}>
-                <span style={{color:C.or,fontWeight:700}}>💵 {p.name}</span><span style={{color:C.gr,fontSize:10}}>Opening: {INR(p.openBal)} | Bal: <b style={{color:C.tl}}>{INR(getPettyBal(data.pettyTxns||[],masters.pettyCash,p.id))}</b></span>
+                <span style={{color:C.or,fontWeight:700}}>💵 {p.name}</span><span style={{color:C.gr,fontSize:10}}>Opening: {INR(p.openBal||0)} | Bal: <b style={{color:C.tl}}>{INR(getPettyBal(data.pettyTxns||[],masters.pettyCash||[],p.id))}</b></span>
               </div>
               <table style={{borderCollapse:"collapse",width:"100%",fontSize:11}}><thead><tr style={{background:"#060C1A"}}>{["Date","Description","Type","Amount","By"].map(h=><th key={h} style={ss.th}>{h}</th>)}</tr></thead>
               <tbody>{(data.pettyTxns||[]).filter(t=>t.pettyId===p.id).length===0?<tr><td colSpan={5} style={{...ss.td,textAlign:"center",color:"#1E2D45",padding:16}}>No transactions</td></tr>:(data.pettyTxns||[]).filter(t=>t.pettyId===p.id).map((t,i)=><tr key={i}><td style={ss.td}>{t.date}</td><td style={ss.td}>{t.desc}</td><td style={ss.td}><Tag c={t.type==="Cr"?"g":"r"} ch={t.type==="Cr"?"In":"Out"}/></td><td style={{...ss.td,color:t.type==="Cr"?C.gn:C.rd,fontWeight:700}}>{INR(t.amt)}</td><td style={{...ss.td,color:C.pu}}>{t.by}</td></tr>)}</tbody>
@@ -3498,7 +3580,7 @@ function Main({user,onLogout,settings,setSettings}){
                 <div style={{display:"flex",flexDirection:"column",gap:10}}>
                   <div style={{...ss.card,padding:14}}>
                     <div style={{color:C.si,fontSize:10,letterSpacing:1,marginBottom:10,textTransform:"uppercase"}}>Site-wise Revenue vs Profit</div>
-                    <ResponsiveContainer width="100%" height={200}><BarChart data={masters.sites.map(s=>{const sd=(rData.sales||[]).filter(x=>x.siteId===s.id);const pd=(rData.purchases||[]).filter(x=>x.siteId===s.id);const ed=(rData.expenses||[]).filter(x=>x.siteId===s.id);const rev=sd.reduce((a,b)=>a+cS(b).basic,0);const cost=pd.reduce((a,b)=>a+cP(b).b,0)+ed.reduce((a,b)=>a+b.amt,0);return{site:s.name.slice(0,10),rev,profit:rev-cost};})} barGap={3}><XAxis dataKey="site" tick={{fill:"#334155",fontSize:9}} axisLine={false} tickLine={false}/><YAxis tick={{fill:"#334155",fontSize:9}} axisLine={false} tickLine={false} tickFormatter={v=>"₹"+Math.round(v/100000)+"L"}/><Tooltip formatter={v=>INR(v)} contentStyle={TT}/><Bar dataKey="rev" fill={C.tl} radius={[4,4,0,0]} name="Revenue"/><Bar dataKey="profit" fill={C.or} radius={[4,4,0,0]} name="Profit"/></BarChart></ResponsiveContainer>
+                    <ResponsiveContainer width="100%" height={200}><BarChart data={(masters.sites||[]).map(s=>{const sd=(rData.sales||[]).filter(x=>x.siteId===s.id);const pd=(rData.purchases||[]).filter(x=>x.siteId===s.id);const ed=(rData.expenses||[]).filter(x=>x.siteId===s.id);const rev=sd.reduce((a,b)=>a+cS(b).basic,0);const cost=pd.reduce((a,b)=>a+cP(b).b,0)+ed.reduce((a,b)=>a+b.amt,0);return{site:(s.name||"").slice(0,10),rev,profit:rev-cost};})} barGap={3}><XAxis dataKey="site" tick={{fill:"#334155",fontSize:9}} axisLine={false} tickLine={false}/><YAxis tick={{fill:"#334155",fontSize:9}} axisLine={false} tickLine={false} tickFormatter={v=>"₹"+Math.round(v/100000)+"L"}/><Tooltip formatter={v=>INR(v)} contentStyle={TT}/><Bar dataKey="rev" fill={C.tl} radius={[4,4,0,0]} name="Revenue"/><Bar dataKey="profit" fill={C.or} radius={[4,4,0,0]} name="Profit"/></BarChart></ResponsiveContainer>
                   </div>
                   <div style={{...ss.card,padding:14}}>
                     <div style={{color:C.si,fontSize:10,letterSpacing:1,marginBottom:10,textTransform:"uppercase"}}>Cost Composition</div>
@@ -3729,7 +3811,7 @@ function Main({user,onLogout,settings,setSettings}){
                   const name=prompt("Enter Document Name (e.g. Pile Load Test Report Rev-1.pdf):");
                   if(!name)return;
                   const type=prompt("Document Type (PDF / DWG / DOCX / XLSX):","PDF");
-                  const newDoc={id:uid(),siteId:site==="ALL"?(masters.sites[0]||{}).id||"s1":site,name,type:type||"PDF",date:new Date().toISOString().slice(0,10),size:"2.4 MB"};
+                  const newDoc={id:uid(),siteId:site==="ALL"?((masters.sites||[])[0]||{}).id||"s1":site,name,type:type||"PDF",date:new Date().toISOString().slice(0,10),size:"2.4 MB"};
                   upd("siteDocs",arr=>[...arr,newDoc]);
                 }} color={C.pu} icon="＋">Upload Document</Btn>
               </div>
@@ -3791,49 +3873,49 @@ function Main({user,onLogout,settings,setSettings}){
           <div style={{display:"flex",gap:3,flexWrap:"wrap",marginBottom:14,padding:6,background:"#060C1A",borderRadius:10,width:"fit-content"}}>
             {MTABS.map(t=><button key={t.k} onClick={()=>setMTab(t.k)} style={{padding:"5px 14px",borderRadius:7,border:"none",fontFamily:"monospace",fontSize:10,fontWeight:mTab===t.k?700:400,cursor:"pointer",background:mTab===t.k?"linear-gradient(135deg,#1E2D45,#162236)":"transparent",color:mTab===t.k?C.or:C.gr,borderBottom:"2px solid "+(mTab===t.k?C.or:"transparent")}}>{t.l}</button>)}
           </div>
-          {mTab==="uom"&&<MTbl cols={["Name of UOM","Parameter","Conversion Factor","Base Unit"]} rows={(masters.uom||[]).map(r=>[<b key="n" style={{color:C.tl}}>{r.name}</b>,<Tag key="p" c="b" ch={r.param}/>,r.factor,r.baseUnit||"—"])} onEdit={i=>openMEdit("uom",i)} onDel={i=>setDel({key:"uom",idx:i,isM:true,label:masters.uom[i].name})}/>}
+          {mTab==="uom"&&<MTbl cols={["Name of UOM","Parameter","Conversion Factor","Base Unit"]} rows={(masters.uom||[]).map(r=>[<b key="n" style={{color:C.tl}}>{r.name||"—"}</b>,<Tag key="p" c="b" ch={r.param||"—"}/>,r.factor||1,r.baseUnit||"—"])} onEdit={i=>openMEdit("uom",i)} onDel={i=>setDel({key:"uom",idx:i,isM:true,label:(masters.uom||[])[i]?.name||"UOM"})}/>}
           {mTab==="inputRates"&&<div>
             <div style={{...ss.card,padding:"10px 14px",marginBottom:10,background:G(C.or,0.06),border:"1px solid "+G(C.or,0.2),fontSize:11,color:C.or}}>
               💡 <b>Input Rates Master</b>: Feeds directly into Rate Analysis &amp; Cost Analysis for all Items and Services. Vendor rate memory is automatically updated with each purchase.
             </div>
             <MTbl cols={["Type","Item / Service","UOM","Standard Rate","GST%","Vendor Rate Memory"]} rows={(masters.inputRates||[]).map(r=>[
-              <Tag key="t" c={r.type==="material"?"o":r.type==="service"?"b":r.type==="labour"?"p":"g"} ch={r.type.toUpperCase()}/>,
-              <b key="n">{r.name}</b>,
-              r.uom,
-              <span key="r" style={{color:C.gn,fontWeight:700}}>{INR(r.rate)}</span>,
-              r.gst+"%",
+              <Tag key="t" c={(r.type==="material"||!r.type)?"o":r.type==="service"?"b":r.type==="labour"?"p":"g"} ch={(r.type||"material").toUpperCase()}/>,
+              <b key="n">{r.name||"—"}</b>,
+              r.uom||"—",
+              <span key="r" style={{color:C.gn,fontWeight:700}}>{INR(r.rate||0)}</span>,
+              (r.gst||0)+"%",
               <div key="m" style={{fontSize:10,color:C.si}}>
-                {(r.vendorRateMemory||[]).map((v,vi)=><div key={vi}>{v.vendor}: <b style={{color:C.or}}>{INR(v.rate)}</b> <span style={{color:C.gr}}>({v.date})</span></div>)}
+                {(r.vendorRateMemory||[]).map((v,vi)=><div key={vi}>{v.vendor}: <b style={{color:C.or}}>{INR(v.rate||0)}</b> <span style={{color:C.gr}}>({v.date||""})</span></div>)}
               </div>
-            ])} onEdit={i=>openMEdit("inputRates",i)} onDel={i=>setDel({key:"inputRates",idx:i,isM:true,label:masters.inputRates[i].name})}/>
+            ])} onEdit={i=>openMEdit("inputRates",i)} onDel={i=>setDel({key:"inputRates",idx:i,isM:true,label:(masters.inputRates||[])[i]?.name||"Input Rate"})}/>
           </div>}
-          {mTab==="sites"&&<MTbl cols={["Name","Client","Location","Status"]} rows={masters.sites.map(r=>[r.name,r.client,r.loc,<Tag key="s" c={r.status==="Active"?"g":"r"} ch={r.status}/>])} onEdit={i=>openMEdit("sites",i)} onDel={i=>setDel({key:"sites",idx:i,isM:true,label:masters.sites[i].name})}/>}
-          {mTab==="clients"&&<MTbl cols={["Name","Contact","Phone","GST","Bill To","Ship To"]} rows={masters.clients.map(r=>[r.name,r.contact,r.phone,<span key="g" style={{color:C.gr,fontSize:10}}>{r.gst}</span>,r.billTo||"—",r.shipTo||"—"])} onEdit={i=>openMEdit("clients",i)} onDel={i=>setDel({key:"clients",idx:i,isM:true,label:masters.clients[i].name})}/>}
-          {mTab==="vendors"&&<MTbl cols={["Name","Contact","Phone","Category","GST"]} rows={masters.vendors.map(r=>[r.name,r.contact,r.phone,<Tag key="c" c="b" ch={r.cat}/>,<span key="g" style={{color:C.gr,fontSize:10}}>{r.gst}</span>])} onEdit={i=>openMEdit("vendors",i)} onDel={i=>setDel({key:"vendors",idx:i,isM:true,label:masters.vendors[i].name})}/>}
-          {mTab==="items"&&<MTbl cols={["Name","Unit","Category","HSN","Standard Rate","Rate Analysis Status"]} rows={masters.items.map(r=>[r.name,r.unit,<Tag key="c" c="o" ch={r.cat}/>,<b key="h" style={{color:C.tl}}>{r.hsn}</b>,INR(r.rate),<Tag key="ra" c={r.rateAnalysis?"g":"o"} ch={r.rateAnalysis?"Analyzed":"Basic"}/>])} onEdit={i=>openMEdit("items",i)} onDel={i=>setDel({key:"items",idx:i,isM:true,label:masters.items[i].name})}/>}
-          {mTab==="services"&&<MTbl cols={["Name","Unit","Category","SAC Code","Standard Rate","GST","Rate Analysis Status"]} rows={masters.services.map(r=>[r.name,r.unit,<Tag key="c" c="p" ch={r.cat}/>,<b key="s" style={{color:C.tl}}>{r.sac}</b>,INR(r.rate),r.gst+"%",<Tag key="ra" c={r.rateAnalysis?"g":"o"} ch={r.rateAnalysis?"Analyzed":"Basic"}/>])} onEdit={i=>openMEdit("services",i)} onDel={i=>setDel({key:"services",idx:i,isM:true,label:masters.services[i].name})}/>}
-          {mTab==="labours"&&<MTbl cols={["Photo","Name","Role","Site","Phone","Wage","PF","KYC"]} rows={masters.labours.map(r=>[r.photo?<img key="ph" src={r.photo} style={{width:32,height:32,objectFit:"cover",borderRadius:"50%",border:"1px solid "+C.br}}/>:<span key="ph" style={{fontSize:20}}>👤</span>,<b key="n">{r.name}</b>,<Tag key="r" c="p" ch={r.role}/>,sName(r.siteId),r.phone,INR(r.wage),<Tag key="p" c={r.pf?"g":"r"} ch={r.pf?"Yes":"No"}/>,r.kyc?<Tag key="k" c="g" ch="Verified"/>:<Tag key="k" c="r" ch="Pending"/>])} onEdit={i=>openMEdit("labours",i)} onDel={i=>setDel({key:"labours",idx:i,isM:true,label:masters.labours[i].name})}/>}
-          {mTab==="machinery"&&<MTbl cols={["Machine","Type","Ownership","HSN","Reg","Status"]} rows={masters.machinery.map(r=>[r.name,<Tag key="t" c="b" ch={r.type}/>,<Tag key="o" c={r.owner==="Owned"?"g":"o"} ch={r.owner}/>,<b key="h" style={{color:C.tl}}>{r.hsn||"—"}</b>,r.reg,<Tag key="s" c={r.status==="Active"?"g":r.status==="Maintenance"?"o":"r"} ch={r.status}/>])} onEdit={i=>openMEdit("machinery",i)} onDel={i=>setDel({key:"machinery",idx:i,isM:true,label:masters.machinery[i].name})}/>}
-          {mTab==="banks"&&<MTbl cols={["Name","Account No","IFSC","Branch","Opening"]} rows={masters.banks.map(r=>[r.name,r.accNo,r.ifsc,r.branch,INR(r.openBal)])} onEdit={i=>openMEdit("banks",i)} onDel={i=>setDel({key:"banks",idx:i,isM:true,label:masters.banks[i].name})}/>}
-          {mTab==="pettyCash"&&<MTbl cols={["Name","Keeper","Opening Balance"]} rows={masters.pettyCash.map(r=>[r.name,r.keeper,INR(r.openBal)])} onEdit={i=>openMEdit("pettyCash",i)} onDel={i=>setDel({key:"pettyCash",idx:i,isM:true,label:masters.pettyCash[i].name})}/>}
-          {mTab==="godowns"&&<MTbl cols={["Name","Location","Keeper"]} rows={masters.godowns.map(r=>[r.name,r.loc,r.keeper])} onEdit={i=>openMEdit("godowns",i)} onDel={i=>setDel({key:"godowns",idx:i,isM:true,label:masters.godowns[i].name})}/>}
-          {mTab==="users"&&<MTbl cols={["Name","Username","Role","Module Access"]} rows={masters.users.map(r=>[r.name,r.username,<Tag key="r" c="p" ch={r.role}/>,<span key="a" style={{color:C.gr,fontSize:10}}>{(r.moduleAccess||[]).length} modules</span>])} onEdit={i=>openMEdit("users",i)} onDel={i=>setDel({key:"users",idx:i,isM:true,label:masters.users[i].name})}/>}
-          {mTab==="expenseCats"&&<div><div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:12}}>{(masters.expenseCats||[]).map((c,i)=><Tag key={i} c="p" ch={c}/>)}</div><div style={{display:"flex",gap:8}}><input style={{...ss.inp,marginBottom:0,flex:1}} placeholder="New category..." id="newcat"/><Btn onClick={()=>{const v=document.getElementById("newcat").value.trim();if(v)updM("expenseCats",arr=>[...arr,v]);document.getElementById("newcat").value="";}} color={C.or} icon="＋">Add</Btn><Btn onClick={()=>updM("expenseCats",arr=>arr.slice(0,-1))} color={C.rd}>Remove Last</Btn></div></div>}
+          {mTab==="sites"&&<MTbl cols={["Name","Client","Location","Status"]} rows={(masters.sites||[]).map(r=>[r.name||"—",r.client||"—",r.loc||"—",<Tag key="s" c={r.status==="Active"?"g":"r"} ch={r.status||"Active"}/>])} onEdit={i=>openMEdit("sites",i)} onDel={i=>setDel({key:"sites",idx:i,isM:true,label:(masters.sites||[])[i]?.name||"Site"})}/>}
+          {mTab==="clients"&&<MTbl cols={["Name","Contact","Phone","GST","Bill To","Ship To"]} rows={(masters.clients||[]).map(r=>[r.name||"—",r.contact||"—",r.phone||"—",<span key="g" style={{color:C.gr,fontSize:10}}>{r.gst||"—"}</span>,r.billTo||"—",r.shipTo||"—"])} onEdit={i=>openMEdit("clients",i)} onDel={i=>setDel({key:"clients",idx:i,isM:true,label:(masters.clients||[])[i]?.name||"Client"})}/>}
+          {mTab==="vendors"&&<MTbl cols={["Name","Contact","Phone","Category","GST"]} rows={(masters.vendors||[]).map(r=>[r.name||"—",r.contact||"—",r.phone||"—",<Tag key="c" c="b" ch={r.cat||"—"}/>,<span key="g" style={{color:C.gr,fontSize:10}}>{r.gst||"—"}</span>])} onEdit={i=>openMEdit("vendors",i)} onDel={i=>setDel({key:"vendors",idx:i,isM:true,label:(masters.vendors||[])[i]?.name||"Vendor"})}/>}
+          {mTab==="items"&&<MTbl cols={["Name","Unit","Category","HSN","Standard Rate","Rate Analysis Status"]} rows={(masters.items||[]).map(r=>[r.name||"—",r.unit||"—",<Tag key="c" c="o" ch={r.cat||"—"}/>,<b key="h" style={{color:C.tl}}>{r.hsn||"—"}</b>,INR(r.rate||0),<Tag key="ra" c={r.rateAnalysis?"g":"o"} ch={r.rateAnalysis?"Analyzed":"Basic"}/>])} onEdit={i=>openMEdit("items",i)} onDel={i=>setDel({key:"items",idx:i,isM:true,label:(masters.items||[])[i]?.name||"Item"})}/>}
+          {mTab==="services"&&<MTbl cols={["Name","Unit","Category","SAC Code","Standard Rate","GST","Rate Analysis Status"]} rows={(masters.services||[]).map(r=>[r.name||"—",r.unit||"—",<Tag key="c" c="p" ch={r.cat||"—"}/>,<b key="s" style={{color:C.tl}}>{r.sac||"—"}</b>,INR(r.rate||0),(r.gst||0)+"%",<Tag key="ra" c={r.rateAnalysis?"g":"o"} ch={r.rateAnalysis?"Analyzed":"Basic"}/>])} onEdit={i=>openMEdit("services",i)} onDel={i=>setDel({key:"services",idx:i,isM:true,label:(masters.services||[])[i]?.name||"Service"})}/>}
+          {mTab==="labours"&&<MTbl cols={["Photo","Name","Role","Site","Phone","Wage","PF","KYC"]} rows={(masters.labours||[]).map(r=>[r.photo?<img key="ph" src={r.photo} style={{width:32,height:32,objectFit:"cover",borderRadius:"50%",border:"1px solid "+C.br}}/>:<span key="ph" style={{fontSize:20}}>👤</span>,<b key="n">{r.name||"—"}</b>,<Tag key="r" c="p" ch={r.role||"—"}/>,sName(r.siteId),r.phone||"—",INR(r.wage||0),<Tag key="p" c={r.pf?"g":"r"} ch={r.pf?"Yes":"No"}/>,r.kyc?<Tag key="k" c="g" ch="Verified"/>:<Tag key="k" c="r" ch="Pending"/>])} onEdit={i=>openMEdit("labours",i)} onDel={i=>setDel({key:"labours",idx:i,isM:true,label:(masters.labours||[])[i]?.name||"HR"})}/>}
+          {mTab==="machinery"&&<MTbl cols={["Machine","Type","Ownership","HSN","Reg","Status"]} rows={(masters.machinery||[]).map(r=>[r.name||"—",<Tag key="t" c="b" ch={r.type||"—"}/>,<Tag key="o" c={r.owner==="Owned"?"g":"o"} ch={r.owner||"Owned"}/>,<b key="h" style={{color:C.tl}}>{r.hsn||"—"}</b>,r.reg||"—",<Tag key="s" c={r.status==="Active"?"g":r.status==="Maintenance"?"o":"r"} ch={r.status||"—"}/>])} onEdit={i=>openMEdit("machinery",i)} onDel={i=>setDel({key:"machinery",idx:i,isM:true,label:(masters.machinery||[])[i]?.name||"Machinery"})}/>}
+          {mTab==="banks"&&<MTbl cols={["Name","Account No","IFSC","Branch","Opening"]} rows={(masters.banks||[]).map(r=>[r.name||"—",r.accNo||"—",r.ifsc||"—",r.branch||"—",INR(r.openBal||0)])} onEdit={i=>openMEdit("banks",i)} onDel={i=>setDel({key:"banks",idx:i,isM:true,label:(masters.banks||[])[i]?.name||"Bank"})}/>}
+          {mTab==="pettyCash"&&<MTbl cols={["Name","Keeper","Opening Balance"]} rows={(masters.pettyCash||[]).map(r=>[r.name||"—",r.keeper||"—",INR(r.openBal||0)])} onEdit={i=>openMEdit("pettyCash",i)} onDel={i=>setDel({key:"pettyCash",idx:i,isM:true,label:(masters.pettyCash||[])[i]?.name||"Petty Cash"})}/>}
+          {mTab==="godowns"&&<MTbl cols={["Name","Location","Keeper"]} rows={(masters.godowns||[]).map(r=>[r.name||"—",r.loc||"—",r.keeper||"—"])} onEdit={i=>openMEdit("godowns",i)} onDel={i=>setDel({key:"godowns",idx:i,isM:true,label:(masters.godowns||[])[i]?.name||"Godown"})}/>}
+          {mTab==="users"&&<MTbl cols={["Name","Username","Role","Module Access"]} rows={(masters.users||[]).map(r=>[r.name||"—",r.username||"—",<Tag key="r" c="p" ch={r.role||"—"}/>,<span key="a" style={{color:C.gr,fontSize:10}}>{(r.moduleAccess||[]).length} modules</span>])} onEdit={i=>openMEdit("users",i)} onDel={i=>setDel({key:"users",idx:i,isM:true,label:(masters.users||[])[i]?.name||"User"})}/>}
+          {mTab==="expenseCats"&&<div><div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:12}}>{(masters.expenseCats||[]).map((c,i)=><Tag key={i} c="p" ch={c}/>)}</div><div style={{display:"flex",gap:8}}><input style={{...ss.inp,marginBottom:0,flex:1}} placeholder="New category..." id="newcat"/><Btn onClick={()=>{const v=document.getElementById("newcat").value.trim();if(v)updM("expenseCats",arr=>[...arr,v]);document.getElementById("newcat").value="";}} color={C.or} icon="＋">Add</Btn><Btn onClick={()=>updM("expenseCats",arr=>(arr||[]).slice(0,-1))} color={C.rd}>Remove Last</Btn></div></div>}
           {mTab==="company"&&<div style={{...ss.card,padding:18}}>
             <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16,marginBottom:16}}>
               <div>
                 <div style={{color:C.or,fontWeight:700,fontSize:12,marginBottom:10}}>🏢 Company Details</div>
-                {[["Company Name",co.name],["Address",co.addr],["GST",co.gst],["Phone",co.phone],["Email",co.email],["Bank",co.bank],["Account No",co.acc],["IFSC",co.ifsc],["Branch",co.branch],["Signatory",co.sign]].map(([l,v])=><div key={l} style={{display:"flex",padding:"6px 0",borderBottom:"1px solid "+C.br}}><span style={{color:C.si,fontSize:10,width:120,flexShrink:0,textTransform:"uppercase"}}>{l}</span><span style={{color:C.text,fontSize:11}}>{v||"—"}</span></div>)}
+                {[["Company Name",co?.name],["Address",co?.addr],["GST",co?.gst],["Phone",co?.phone],["Email",co?.email],["Bank",co?.bank],["Account No",co?.acc],["IFSC",co?.ifsc],["Branch",co?.branch],["Signatory",co?.sign]].map(([l,v])=><div key={l} style={{display:"flex",padding:"6px 0",borderBottom:"1px solid "+C.br}}><span style={{color:C.si,fontSize:10,width:120,flexShrink:0,textTransform:"uppercase"}}>{l}</span><span style={{color:C.text,fontSize:11}}>{v||"—"}</span></div>)}
               </div>
               <div>
                 <div style={{color:C.pu,fontWeight:700,fontSize:12,marginBottom:10}}>👥 Directors, Partners &amp; Investors</div>
                 <table style={{width:"100%",borderCollapse:"collapse",fontSize:11}}>
                   <thead><tr style={{background:"#060C1A"}}><th style={ss.th}>Type</th><th style={ss.th}>Name</th><th style={ss.th}>Share %</th><th style={ss.th}>Investment</th></tr></thead>
-                  <tbody>{(co.stakeholders||[]).map((s,si)=><tr key={si}><td style={ss.td}><Tag c="p" ch={s.type}/></td><td style={ss.td}><b>{s.name}</b></td><td style={{...ss.td,color:C.or,fontWeight:700}}>{s.sharePct}%</td><td style={{...ss.td,color:C.gn,fontWeight:700}}>{INR(s.investAmt)}</td></tr>)}</tbody>
+                  <tbody>{(co?.stakeholders||[]).map((s,si)=><tr key={si}><td style={ss.td}><Tag c="p" ch={s?.type||"—"}/></td><td style={ss.td}><b>{s?.name||"—"}</b></td><td style={{...ss.td,color:C.or,fontWeight:700}}>{s?.sharePct||0}%</td><td style={{...ss.td,color:C.gn,fontWeight:700}}>{INR(s?.investAmt||0)}</td></tr>)}</tbody>
                 </table>
               </div>
             </div>
-            <div style={{marginTop:14}}><Btn onClick={()=>{setForm({...masters.company});setModal({t:"master",key:"company"});}} color={C.or} icon="✎">Edit Company &amp; Stakeholders</Btn></div>
+            <div style={{marginTop:14}}><Btn onClick={()=>{setForm({...co});setModal({t:"master",key:"company"});}} color={C.or} icon="✎">Edit Company &amp; Stakeholders</Btn></div>
           </div>}
         </div>}
 
@@ -4247,7 +4329,7 @@ function Main({user,onLogout,settings,setSettings}){
     {/* ═══════════ DIRECT BANK ENTRY MODAL ═══════════ */}
     {modal&&modal.t==="bankEntry"&&<Modal title="🏦 DIRECT BANK DEBIT / CREDIT ENTRY" onClose={()=>setModal(null)}>
       <div style={{...ss.card,padding:"8px 14px",marginBottom:12,background:G(C.bl,0.07),border:"1px solid "+G(C.bl,0.2)}}><span style={{color:C.bl,fontSize:10}}>Direct bank debit/credit entry — interest, charges, EMI, salary, etc. TDS/TCS captured if filled.</span></div>
-      <GR cols="1fr 1fr"><F label="Date"><Inp val={form.date||""} onChange={v=>sf("date",v)} type="date"/></F><F label="Bank Account"><Sel val={form.bankId||""} onChange={v=>sf("bankId",v)} opts={masters.banks.map(b=>({v:b.id,l:b.name}))}/></F></GR>
+      <GR cols="1fr 1fr"><F label="Date"><Inp val={form.date||""} onChange={v=>sf("date",v)} type="date"/></F><F label="Bank Account"><Sel val={form.bankId||""} onChange={v=>sf("bankId",v)} opts={bankOpts}/></F></GR>
       <F label="Category"><Sel val={form.category||"Other"} onChange={v=>sf("category",v)} opts={["Bank Charges","Interest Received","Interest Paid","EMI Payment","Loan Disbursement","Loan Repayment","Salary Transfer","Dividend","Tax Payment","GST Payment","TDS Payment","Capital Introduced","Drawings","Other"]}/></F>
       <GR cols="1fr 1fr"><F label="Transaction Type"><div style={{display:"flex",gap:6,marginBottom:8}}>{["Cr","Dr"].map(t=><button key={t} onClick={()=>sf("type",t)} style={{flex:1,padding:"8px",borderRadius:7,border:"1px solid "+(form.type===t?(t==="Cr"?C.gn:C.rd):"#1E2D45"),background:form.type===t?(t==="Cr"?G(C.gn,0.15):G(C.rd,0.15)):"#060C1A",color:form.type===t?(t==="Cr"?C.gn:C.rd):C.gr,cursor:"pointer",fontFamily:"monospace",fontSize:11,fontWeight:form.type===t?700:400}}>{t==="Cr"?"📥 Credit (Money In)":"📤 Debit (Money Out)"}</button>)}</div></F>
       <F label="Amount"><Num val={form.amt} onChange={v=>sf("amt",v)}/></F></GR>
@@ -4263,7 +4345,7 @@ function Main({user,onLogout,settings,setSettings}){
     {/* ═══════════ CHEQUE MODAL ═══════════ */}
     {modal&&modal.t==="cheque"&&<Modal title={(modal.oid?"EDIT":"NEW")+" CHEQUE ENTRY"} onClose={()=>setModal(null)}>
       <GR cols="1fr 1fr"><F label="Date"><Inp val={form.date||""} onChange={v=>sf("date",v)} type="date"/></F><F label="Cheque Type"><div style={{display:"flex",gap:6,marginBottom:8}}>{["received","issued"].map(t=><button key={t} onClick={()=>sf("type",t)} style={{flex:1,padding:"8px",borderRadius:7,border:"1px solid "+(form.type===t?(t==="received"?C.gn:C.rd):"#1E2D45"),background:form.type===t?(t==="received"?G(C.gn,0.15):G(C.rd,0.15)):"#060C1A",color:form.type===t?(t==="received"?C.gn:C.rd):C.gr,cursor:"pointer",fontFamily:"monospace",fontSize:11,fontWeight:form.type===t?700:400}}>{t==="received"?"📥 Received":"📤 Issued"}</button>)}</div></F></GR>
-      <GR cols="1fr 1fr"><F label="Cheque No"><Inp val={form.chequeNo||""} onChange={v=>sf("chequeNo",v)} placeholder="CHQ-001"/></F><F label="Bank Account"><Sel val={form.bankId||""} onChange={v=>sf("bankId",v)} opts={masters.banks.map(b=>({v:b.id,l:b.name}))}/></F></GR>
+      <GR cols="1fr 1fr"><F label="Cheque No"><Inp val={form.chequeNo||""} onChange={v=>sf("chequeNo",v)} placeholder="CHQ-001"/></F><F label="Bank Account"><Sel val={form.bankId||""} onChange={v=>sf("bankId",v)} opts={bankOpts}/></F></GR>
       <GR cols="1fr 1fr"><F label={form.type==="received"?"Received From":"Issued To"}><Inp val={form.party||""} onChange={v=>sf("party",v)} placeholder="Party name"/></F><F label="Amount"><Num val={form.amt} onChange={v=>sf("amt",v)}/></F></GR>
       <GR cols="1fr 1fr"><F label="Cheque Due / Clearing Date"><Inp val={form.dueDate||""} onChange={v=>sf("dueDate",v)} type="date"/></F><F label="Status"><Sel val={form.status||"Pending"} onChange={v=>sf("status",v)} opts={["Pending","Presented","Cleared","Bounced","Cancelled"]}/></F></GR>
       <F label="Description / Narration"><Inp val={form.desc||""} onChange={v=>sf("desc",v)} placeholder="Invoice reference / purpose..."/></F>
@@ -4277,8 +4359,8 @@ function Main({user,onLogout,settings,setSettings}){
       </div>
       <GR cols="1fr 1fr"><F label="Date"><Inp val={form.payDate} onChange={v=>sf("payDate",v)} type="date"/></F><F label="Amount"><Num val={form.payAdd} onChange={v=>sf("payAdd",v)}/></F></GR>
       <F label="Payment Mode"><div style={{display:"flex",gap:6,marginBottom:10}}>{["bank","petty"].map(m=><button key={m} onClick={()=>sf("via",m)} style={{flex:1,padding:"8px",borderRadius:7,border:"1px solid "+(form.via===m?C.or:"#1E2D45"),background:form.via===m?G(C.or,0.15):"#060C1A",color:form.via===m?C.or:C.gr,cursor:"pointer",fontFamily:"monospace",fontSize:11,fontWeight:form.via===m?700:400}}>{m==="bank"?"🏦 Bank / RTGS":"💵 Petty Cash"}</button>)}</div></F>
-      {form.via==="bank"&&<F label="Bank Account"><Sel val={form.accountId} onChange={v=>sf("accountId",v)} opts={masters.banks.map(b=>({v:b.id,l:b.name}))}/></F>}
-      {form.via==="petty"&&<F label="Petty Cash Book"><Sel val={form.accountId} onChange={v=>sf("accountId",v)} opts={masters.pettyCash.map(p=>({v:p.id,l:p.name}))}/></F>}
+      {form.via==="bank"&&<F label="Bank Account"><Sel val={form.accountId} onChange={v=>sf("accountId",v)} opts={bankOpts}/></F>}
+      {form.via==="petty"&&<F label="Petty Cash Book"><Sel val={form.accountId} onChange={v=>sf("accountId",v)} opts={pettyOpts}/></F>}
       <F label="Reference / Cheque No"><Inp val={form.payRef} onChange={v=>sf("payRef",v)} placeholder="RTGS-001 / CHQ-1234"/></F>
       <div style={{...ss.card,padding:"10px 14px",marginBottom:8,background:G(C.pu,0.06),border:"1px solid "+G(C.pu,0.2)}}>
         <div style={{color:C.pu,fontSize:10,fontWeight:700,marginBottom:6,letterSpacing:.5}}>TDS / TCS (fill if deducted at source)</div>
@@ -4349,7 +4431,7 @@ function Main({user,onLogout,settings,setSettings}){
                 if(jo.jobName&&!form.desc) sf("desc",jo.jobName);
               }
             }} opts={[{v:"",l:"None (Direct)"},...(data.jobOrders||[]).map(j=>({v:j.id,l:j.joNo+" — "+(j.jobName||j.client||sName(j.siteId))}))]}/></F>
-            <F label="Client"><Sel val={form.client||""} onChange={v=>sf("client",v)} opts={[{v:"",l:"Select Client"},...masters.clients.map(c=>c.name)]}/></F>
+            <F label="Client"><Sel val={form.client||""} onChange={v=>sf("client",v)} opts={[{v:"",l:"Select Client"},...(masters.clients||[]).map(c=>c.name)]}/></F>
           </GR>
           <GR cols="1fr 1fr">
             <F label="TDS %"><Sel val={form.tds||2} onChange={v=>sf("tds",+v)} opts={[0,1,2,5,10]}/></F>
@@ -4415,7 +4497,7 @@ function Main({user,onLogout,settings,setSettings}){
             </div>;
           })()}
 
-          <LineItemsEditor items={liItems} onChange={v=>sf("lineItems",v)} type="service" serviceOpts={masters.services} itemOpts={masters.items} gstOpts={gOpts} showDiscount showHSN/>
+          <LineItemsEditor items={liItems} onChange={v=>sf("lineItems",v)} type="service" serviceOpts={masters.services||[]} itemOpts={masters.items||[]} gstOpts={gOpts} showDiscount showHSN/>
           <GR cols="2fr 1fr"><F label="Description (summary)"><Inp val={form.desc} onChange={v=>sf("desc",v)}/></F>
           <div style={{...ss.card,padding:"10px 12px",textAlign:"right",background:"#060C1A"}}><div style={{color:C.si,fontSize:9}}>NET PAYABLE (after TDS)</div><div style={{color:C.or,fontWeight:700,fontFamily:"monospace",fontSize:14}}>{INR(calcLI(liItems).basic*(1-(form.tds||2)/100)+calcLI(liItems).gstAmt)}</div></div></GR>
           <GR cols="1fr 1fr"><F label="Client Work Order No"><Inp val={form.clientWONo||""} onChange={v=>sf("clientWONo",v)} placeholder="WO/2025/001"/></F><F label="Client WO Date"><Inp val={form.clientWODate||""} onChange={v=>sf("clientWODate",v)} type="date"/></F></GR>
@@ -4426,9 +4508,9 @@ function Main({user,onLogout,settings,setSettings}){
         {/* SALE ORDER */}
         {mod==="so"&&<div>
           <GR cols="1fr 1fr"><F label="Date"><Inp val={form.date} onChange={v=>sf("date",v)} type="date"/></F><F label="Site"><Sel val={form.siteId} onChange={v=>sf("siteId",v)} opts={siteOpts}/></F></GR>
-          <GR cols="1fr 1fr"><F label="Client"><Sel val={form.client||""} onChange={v=>sf("client",v)} opts={[{v:"",l:"Select"},...masters.clients.map(c=>c.name)]}/></F><F label="TDS %"><Sel val={form.tds||2} onChange={v=>sf("tds",+v)} opts={[0,1,2,5,10]}/></F></GR>
+          <GR cols="1fr 1fr"><F label="Client"><Sel val={form.client||""} onChange={v=>sf("client",v)} opts={[{v:"",l:"Select"},...(masters.clients||[]).map(c=>c.name)]}/></F><F label="TDS %"><Sel val={form.tds||2} onChange={v=>sf("tds",+v)} opts={[0,1,2,5,10]}/></F></GR>
           <F label="Description"><Inp val={form.desc} onChange={v=>sf("desc",v)} placeholder="Contract description"/></F>
-          <LineItemsEditor items={liItems} onChange={v=>sf("lineItems",v)} type="service" serviceOpts={masters.services} itemOpts={masters.items} gstOpts={gOpts} showHSN/>
+          <LineItemsEditor items={liItems} onChange={v=>sf("lineItems",v)} type="service" serviceOpts={masters.services||[]} itemOpts={masters.items||[]} gstOpts={gOpts} showHSN/>
           <GR cols="1fr 1fr"><F label="Status"><Sel val={form.status||"Active"} onChange={v=>sf("status",v)} opts={["Active","Completed","Cancelled"]}/></F>
           <div style={{...ss.card,padding:"10px 12px",textAlign:"right",background:"#060C1A"}}><div style={{color:C.si,fontSize:9}}>ORDER VALUE</div><div style={{color:C.or,fontWeight:700,fontFamily:"monospace",fontSize:14}}>{INR(liTotal)}</div></div></GR>
           <Btn full onClick={()=>{saveRec("saleOrders",{...form,convertedInvs:form.convertedInvs||[]});setModal(null);setForm({});}}>Save Sale Order</Btn>
@@ -4608,9 +4690,9 @@ function Main({user,onLogout,settings,setSettings}){
               <GR cols="1fr 1fr"><F label="Quotation Date"><Inp val={form.date} onChange={v=>sf("date",v)} type="date"/></F><F label="Quotation No"><Inp val={form.estNo||form.qtnNo} onChange={v=>sf("estNo",v)} placeholder="QTN/001/25-26"/></F></GR>
               <GR cols="1fr 1fr"><F label="Site / Project"><Sel val={form.siteId} onChange={v=>sf("siteId",v)} opts={siteOpts}/></F><F label="Client Name"><Sel val={form.client||""} onChange={v=>{
                 sf("client",v);
-                const cObj=masters.clients.find(c=>c.name===v);
+                const cObj=(masters.clients||[]).find(c=>c.name===v);
                 if(cObj) { sf("contactPerson", cObj.contact||""); sf("contactPhone", cObj.phone||""); }
-              }} opts={[{v:"",l:"Select Client"},...masters.clients.map(c=>c.name)]}/></F></GR>
+              }} opts={[{v:"",l:"Select Client"},...(masters.clients||[]).map(c=>c.name)]}/></F></GR>
               <GR cols="1fr 1fr"><F label="Contact Person"><Inp val={form.contactPerson||""} onChange={v=>sf("contactPerson",v)} placeholder="e.g. Chief Engineer"/></F><F label="Contact Phone"><Inp val={form.contactPhone||""} onChange={v=>sf("contactPhone",v)} placeholder="e.g. 9876543210"/></F></GR>
               <GR cols="1fr 1fr"><F label="Quotation Validity Till"><Inp val={form.validTill} onChange={v=>sf("validTill",v)} type="date"/></F><F label="Quotation Status"><Sel val={form.status||"Draft"} onChange={v=>sf("status",v)} opts={["Draft","Sent","Approved","Rejected"]}/></F></GR>
               <F label="Job Description / Scope of Work"><Inp val={form.desc} onChange={v=>sf("desc",v)} placeholder="Detailed job scope & conditions..."/></F>
@@ -4641,7 +4723,7 @@ function Main({user,onLogout,settings,setSettings}){
               <div style={{...ss.card,padding:10,marginBottom:10,background:G(C.gn,0.06),border:"1px solid "+G(C.gn,0.2),fontSize:11,color:C.gn}}>
                 💡 Select Items or Services from Masters. Rates can be auto-loaded directly from the active <b>Rate Analysis</b> module.
               </div>
-              <LineItemsEditor items={liItems} onChange={v=>sf("lineItems",v)} type="service" serviceOpts={masters.services} itemOpts={masters.items} gstOpts={gOpts} showDiscount showHSN/>
+              <LineItemsEditor items={liItems} onChange={v=>sf("lineItems",v)} type="service" serviceOpts={masters.services||[]} itemOpts={masters.items||[]} gstOpts={gOpts} showDiscount showHSN/>
               <div style={{...ss.card,padding:10,marginTop:10,background:"#060C1A"}}>
                 <div style={{color:C.or,fontWeight:700,fontSize:11,marginBottom:6}}>📐 Detailed Measurement &amp; Deduction Sheet</div>
                 {(form.measurements||[]).map((m,mi)=><div key={mi} style={{display:"grid",gridTemplateColumns:"2fr 0.8fr 0.8fr 0.8fr 0.8fr 1fr auto",gap:4,marginBottom:4}}>
@@ -4817,29 +4899,29 @@ function Main({user,onLogout,settings,setSettings}){
         {/* PROFORMA */}
         {mod==="proforma"&&<div>
           <GR cols="1fr 1fr"><F label="Date"><Inp val={form.date} onChange={v=>sf("date",v)} type="date"/></F><F label="Proforma No"><Inp val={form.pfNo} onChange={v=>sf("pfNo",v)} placeholder="PRO-002"/></F></GR>
-          <GR cols="1fr 1fr"><F label="Site"><Sel val={form.siteId} onChange={v=>sf("siteId",v)} opts={siteOpts}/></F><F label="Client"><Sel val={form.client||""} onChange={v=>sf("client",v)} opts={[{v:"",l:"Select"},...masters.clients.map(c=>c.name)]}/></F></GR>
+          <GR cols="1fr 1fr"><F label="Site"><Sel val={form.siteId} onChange={v=>sf("siteId",v)} opts={siteOpts}/></F><F label="Client"><Sel val={form.client||""} onChange={v=>sf("client",v)} opts={[{v:"",l:"Select"},...(masters.clients||[]).map(c=>c.name)]}/></F></GR>
           <GR cols="1fr 1fr"><F label="Valid Till"><Inp val={form.validTill} onChange={v=>sf("validTill",v)} type="date"/></F><F label="Description"><Inp val={form.desc} onChange={v=>sf("desc",v)}/></F></GR>
-          <LineItemsEditor items={liItems} onChange={v=>sf("lineItems",v)} type="service" serviceOpts={masters.services} itemOpts={masters.items} gstOpts={gOpts} showHSN/>
+          <LineItemsEditor items={liItems} onChange={v=>sf("lineItems",v)} type="service" serviceOpts={masters.services||[]} itemOpts={masters.items||[]} gstOpts={gOpts} showHSN/>
           <Btn full onClick={()=>{saveRec("proforma",form);setModal(null);setForm({});}}>Save Proforma Invoice</Btn>
         </div>}
 
         {/* DEBIT NOTE */}
         {mod==="debitNote"&&<div>
           <GR cols="1fr 1fr"><F label="Date"><Inp val={form.date} onChange={v=>sf("date",v)} type="date"/></F><F label="Debit Note No"><Inp val={form.dnNo} onChange={v=>sf("dnNo",v)} placeholder="DN-002"/></F></GR>
-          <GR cols="1fr 1fr"><F label="Site"><Sel val={form.siteId} onChange={v=>sf("siteId",v)} opts={siteOpts}/></F><F label="Client"><Sel val={form.client||""} onChange={v=>sf("client",v)} opts={[{v:"",l:"Select"},...masters.clients.map(c=>c.name)]}/></F></GR>
+          <GR cols="1fr 1fr"><F label="Site"><Sel val={form.siteId} onChange={v=>sf("siteId",v)} opts={siteOpts}/></F><F label="Client"><Sel val={form.client||""} onChange={v=>sf("client",v)} opts={[{v:"",l:"Select"},...(masters.clients||[]).map(c=>c.name)]}/></F></GR>
           <GR cols="1fr 1fr"><F label="Invoice Ref"><Inp val={form.invRef||""} onChange={v=>sf("invRef",v)} placeholder="INV-001"/></F><F label="TDS %"><Sel val={form.tds||2} onChange={v=>sf("tds",+v)} opts={[0,1,2,5,10]}/></F></GR>
           <F label="Reason for Debit Note"><Inp val={form.reason||""} onChange={v=>sf("reason",v)} placeholder="Price revision / extra charges / penalty"/></F>
-          <LineItemsEditor items={liItems} onChange={v=>sf("lineItems",v)} type="service" serviceOpts={masters.services} itemOpts={masters.items} gstOpts={gOpts} showHSN/>
+          <LineItemsEditor items={liItems} onChange={v=>sf("lineItems",v)} type="service" serviceOpts={masters.services||[]} itemOpts={masters.items||[]} gstOpts={gOpts} showHSN/>
           <Btn full onClick={()=>{saveRec("debitNotes",form);setModal(null);setForm({});}}>Save Debit Note</Btn>
         </div>}
 
         {/* CREDIT NOTE */}
         {mod==="creditNote"&&<div>
           <GR cols="1fr 1fr"><F label="Date"><Inp val={form.date} onChange={v=>sf("date",v)} type="date"/></F><F label="Credit Note No"><Inp val={form.cnNo} onChange={v=>sf("cnNo",v)} placeholder="CN-002"/></F></GR>
-          <GR cols="1fr 1fr"><F label="Site"><Sel val={form.siteId} onChange={v=>sf("siteId",v)} opts={siteOpts}/></F><F label="Vendor"><Sel val={form.vendor||""} onChange={v=>sf("vendor",v)} opts={[{v:"",l:"Select"},...masters.vendors.map(v=>v.name)]}/></F></GR>
+          <GR cols="1fr 1fr"><F label="Site"><Sel val={form.siteId} onChange={v=>sf("siteId",v)} opts={siteOpts}/></F><F label="Vendor"><Sel val={form.vendor||""} onChange={v=>sf("vendor",v)} opts={[{v:"",l:"Select"},...(masters.vendors||[]).map(v=>v.name)]}/></F></GR>
           <GR cols="1fr 1fr"><F label="Bill Ref (PO / Bill No)"><Inp val={form.billRef||""} onChange={v=>sf("billRef",v)} placeholder="PU-001"/></F><div/></GR>
           <F label="Reason for Credit Note"><Inp val={form.reason||""} onChange={v=>sf("reason",v)} placeholder="Quality rejection / return / price correction"/></F>
-          <LineItemsEditor items={liItems} onChange={v=>sf("lineItems",v)} type="item" serviceOpts={masters.services} itemOpts={masters.items} gstOpts={gOpts} showHSN/>
+          <LineItemsEditor items={liItems} onChange={v=>sf("lineItems",v)} type="item" serviceOpts={masters.services||[]} itemOpts={masters.items||[]} gstOpts={gOpts} showHSN/>
           <Btn full onClick={()=>{saveRec("creditNotes",form);setModal(null);setForm({});}}>Save Credit Note</Btn>
         </div>}
 
@@ -4865,7 +4947,7 @@ function Main({user,onLogout,settings,setSettings}){
           <GR cols="1fr 1fr"><F label="Date"><Inp val={form.date} onChange={v=>sf("date",v)} type="date"/></F><F label="PO Number"><Inp val={form.poNo||""} onChange={v=>sf("poNo",v)} placeholder="PO/001/26-27"/></F></GR>
           <GR cols="1fr 1fr">
             <F label="Site"><Sel val={form.siteId} onChange={v=>sf("siteId",v)} opts={siteOpts}/></F>
-            <F label="Vendor"><Sel val={form.vendor||""} onChange={v=>sf("vendor",v)} opts={[{v:"",l:"Select Vendor"},...masters.vendors.map(v=>v.name)]}/></F>
+            <F label="Vendor"><Sel val={form.vendor||""} onChange={v=>sf("vendor",v)} opts={[{v:"",l:"Select Vendor"},...(masters.vendors||[]).map(v=>v.name)]}/></F>
           </GR>
           <GR cols="1fr 1fr">
             <F label="Link Purchase Requisition (PR)"><Sel val={form.prId||""} onChange={v=>{
@@ -4888,7 +4970,7 @@ function Main({user,onLogout,settings,setSettings}){
           <div style={{marginBottom:6}}>
             <span style={{fontSize:10,color:C.gr}}>💡 You can adjust/differ line-item quantities and rates as agreed with the vendor:</span>
           </div>
-          <LineItemsEditor items={liItems} onChange={v=>sf("lineItems",v)} type="item" serviceOpts={masters.services} itemOpts={masters.items} gstOpts={gOpts} showHSN/>
+          <LineItemsEditor items={liItems} onChange={v=>sf("lineItems",v)} type="item" serviceOpts={masters.services||[]} itemOpts={masters.items||[]} gstOpts={gOpts} showHSN/>
 
           <div style={{...ss.card,padding:"10px 12px",textAlign:"right",background:"#060C1A",marginTop:6,marginBottom:10}}>
             <div style={{color:C.si,fontSize:9}}>PURCHASE ORDER VALUE</div>
@@ -4963,10 +5045,10 @@ function Main({user,onLogout,settings,setSettings}){
 
             <GR cols="1fr 1fr">
               <F label="Site"><Sel val={form.siteId} onChange={v=>sf("siteId",v)} opts={siteOpts}/></F>
-              <F label="Vendor"><Sel val={form.vendor||""} onChange={v=>sf("vendor",v)} opts={[{v:"",l:"Select Vendor"},...masters.vendors.map(v=>v.name)]}/></F>
+              <F label="Vendor"><Sel val={form.vendor||""} onChange={v=>sf("vendor",v)} opts={[{v:"",l:"Select Vendor"},...(masters.vendors||[]).map(v=>v.name)]}/></F>
             </GR>
             <GR cols="1fr 1fr">
-              <F label="Item / Description"><Sel val={form.item||""} onChange={v=>{sf("item",v);const it=masters.items.find(i=>i.name===v);if(it){sf("unit",it.unit);sf("rate",it.rate);sf("gst",it.gst||18);sf("hsn",it.hsn||"");}}} opts={[{v:"",l:"Select Item"},...masters.items.map(i=>i.name)]}/></F>
+              <F label="Item / Description"><Sel val={form.item||""} onChange={v=>{sf("item",v);const it=(masters.items||[]).find(i=>i.name===v);if(it){sf("unit",it.unit);sf("rate",it.rate);sf("gst",it.gst||18);sf("hsn",it.hsn||"");}}} opts={[{v:"",l:"Select Item"},...(masters.items||[]).map(i=>i.name)]}/></F>
               <F label="HSN Code"><Inp val={form.hsn||""} onChange={v=>sf("hsn",v)} placeholder="HSN / SAC code"/></F>
             </GR>
             <GR cols="1fr 1fr 1fr">
@@ -5029,8 +5111,8 @@ function Main({user,onLogout,settings,setSettings}){
         {mod==="ccs"&&(()=>{
           const prList = data.purchaseRequisitions||[];
           const quotes = form.quotes || [
-            {vendor:(masters.vendors[0]||{}).name||"",rate:55000,gst:18,deliveryDays:7,paymentTerms:"Credit 30d",pastRate:56000,remarks:"Primary vendor quote"},
-            {vendor:(masters.vendors[1]||{}).name||"",rate:57000,gst:18,deliveryDays:5,paymentTerms:"Credit 45d",pastRate:58000,remarks:"Alternative quote"}
+            {vendor:((masters.vendors||[])[0]||{}).name||"",rate:55000,gst:18,deliveryDays:7,paymentTerms:"Credit 30d",pastRate:56000,remarks:"Primary vendor quote"},
+            {vendor:((masters.vendors||[])[1]||{}).name||"",rate:57000,gst:18,deliveryDays:5,paymentTerms:"Credit 45d",pastRate:58000,remarks:"Alternative quote"}
           ];
 
           // Compute landed rates and ranks
@@ -5108,7 +5190,7 @@ function Main({user,onLogout,settings,setSettings}){
                           const pastMatch = (masters.inputRates||[]).flatMap(ir=>ir.vendorRateMemory||[]).find(vrm=>vrm.vendor===v);
                           n[i]={...n[i],vendor:v,pastRate:pastMatch?pastMatch.rate:n[i].pastRate};
                           sf("quotes",n);
-                        }} opts={[{v:"",l:"Select Vendor"},...masters.vendors.map(v=>v.name)]}/>
+                        }} opts={[{v:"",l:"Select Vendor"},...(masters.vendors||[]).map(v=>v.name)]}/>
                       </td>
                       <td style={{...ss.td,padding:"4px",textAlign:"right"}}>
                         <Num val={q.rate} onChange={v=>{const n=[...quotes];n[i]={...n[i],rate:v};sf("quotes",n);}}/>
@@ -5196,7 +5278,7 @@ function Main({user,onLogout,settings,setSettings}){
             <F label="Job Order"><Sel val={form.jobOrderId||""} onChange={v=>{sf("jobOrderId",v);sf("taskId","");}} opts={[{v:"",l:"None"},...(data.jobOrders||[]).filter(j=>j.siteId===form.siteId).map(j=>({v:j.id,l:j.joNo}))]}/></F>
             {form.jobOrderId ? <F label="Task"><Sel val={form.taskId||""} onChange={v=>sf("taskId",v)} opts={[{v:"",l:"Select Task"},...((data.jobOrders||[]).find(j=>j.id===form.jobOrderId)?.tasks||[]).map(t=>({v:t.id,l:t.name}))]}/></F> : <div/>}
           </GR>
-          <GR cols="1fr 1fr"><F label="Employee"><Sel val={form.name||""} onChange={v=>{sf("name",v);autoFill(v);const lb=masters.labours.find(l=>l.name===v);if(lb)sf("role",lb.role);}} opts={[{v:"",l:"Select"},...masters.labours.map(l=>l.name)]}/></F><F label="Role"><Inp val={form.role||""} onChange={v=>sf("role",v)}/></F></GR>
+          <GR cols="1fr 1fr"><F label="Employee"><Sel val={form.name||""} onChange={v=>{sf("name",v);autoFill(v);const lb=(masters.labours||[]).find(l=>l.name===v);if(lb)sf("role",lb.role);}} opts={[{v:"",l:"Select"},...(masters.labours||[]).map(l=>l.name)]}/></F><F label="Role"><Inp val={form.role||""} onChange={v=>sf("role",v)}/></F></GR>
           <GR cols="1fr 1fr 1fr"><F label="Working Days"><Num val={form.days} onChange={v=>sf("days",v)}/></F><F label="Days Present"><Num val={form.present} onChange={v=>sf("present",v)}/></F><F label="Basic Salary"><Num val={form.basic} onChange={v=>sf("basic",v)}/></F></GR>
           {form.basic>0&&<div style={{background:G(C.pu,0.07),borderRadius:7,padding:"10px 12px",marginBottom:8,border:"1px solid "+G(C.pu,0.2)}}>{(()=>{const p=cW(form);return[["Earned Basic",INR(p.e),"#E2E8F0"],["HRA 40%",INR(p.h),C.pu],["Gross",INR(p.gr),C.or],["PF 12%","–"+INR(p.pf),C.rd],["ESI 0.75%","–"+INR(p.esi),C.rd],["Prof Tax","–"+INR(p.pt),C.rd],["LWF","–"+INR(p.lwf||25),C.rd],["TDS","–"+INR(p.tds),C.rd],["NET PAY",INR(p.net),C.tl]].map(([l,v,c],i)=><div key={i} style={{display:"flex",justifyContent:"space-between",padding:"3px 0",borderBottom:i===6?"1px solid "+G(C.pu,0.2):"none"}}><span style={{color:C.si}}>{l}</span><span style={{color:c,fontWeight:i===7?700:400,fontFamily:"monospace"}}>{v}</span></div>);})()}</div>}
           <Btn full onClick={()=>saveTxn("payroll")}>Save Payroll</Btn>
@@ -5205,7 +5287,7 @@ function Main({user,onLogout,settings,setSettings}){
         {/* ATTENDANCE */}
         {mod==="att"&&<div>
           <GR cols="1fr 1fr"><F label="Date"><Inp val={form.date||""} onChange={v=>sf("date",v)} type="date"/></F><F label="Site"><Sel val={form.siteId} onChange={v=>sf("siteId",v)} opts={siteOpts}/></F></GR>
-          <F label="Employee"><Sel val={form.name||""} onChange={v=>{sf("name",v);const lb=masters.labours.find(l=>l.name===v);if(lb)sf("role",lb.role);}} opts={[{v:"",l:"Select"},...masters.labours.map(l=>l.name)]}/></F>
+          <F label="Employee"><Sel val={form.name||""} onChange={v=>{sf("name",v);const lb=(masters.labours||[]).find(l=>l.name===v);if(lb)sf("role",lb.role);}} opts={[{v:"",l:"Select"},...(masters.labours||[]).map(l=>l.name)]}/></F>
           <GR cols="1fr 1fr"><F label="Status"><Sel val={form.status||"present"} onChange={v=>{sf("status",v);sf("present",["present","halfday","outsideduty"].includes(v));}} opts={[{v:"present",l:"Present"},{v:"halfday",l:"Half Day"},{v:"absent",l:"Absent"},{v:"paidleave",l:"Paid Leave"},{v:"paidholiday",l:"Paid Holiday"},{v:"outsideduty",l:"Outside Duty"}]}/></F><F label="Overtime Hours"><Num val={form.ot||0} onChange={v=>sf("ot",v)}/></F></GR>
           <Btn full onClick={()=>saveTxn("attendance")}>Save Attendance</Btn>
         </div>}
@@ -5214,7 +5296,7 @@ function Main({user,onLogout,settings,setSettings}){
         {mod==="gateRegister"&&<div>
           <F label="Entry Type"><Sel val={form.type||"Visitor"} onChange={v=>sf("type",v)} opts={["Visitor","Employee"]}/></F>
           {form.type==="Employee" ? (
-            <F label="Select Employee"><Sel val={form.name||""} onChange={v=>sf("name",v)} opts={[{v:"",l:"Select HR Person"},...masters.labours.map(l=>l.name)]}/></F>
+            <F label="Select Employee"><Sel val={form.name||""} onChange={v=>sf("name",v)} opts={[{v:"",l:"Select HR Person"},...(masters.labours||[]).map(l=>l.name)]}/></F>
           ) : (
             <F label="Name"><Inp val={form.name||""} onChange={v=>sf("name",v)}/></F>
           )}
@@ -5235,7 +5317,7 @@ function Main({user,onLogout,settings,setSettings}){
             if(!form.name) return alert("Enter name");
             const date = form.date || new Date().toISOString().slice(0,10);
             if(form.type === "Employee") {
-              const emp = masters.labours.find(l=>l.name===form.name);
+              const emp = (masters.labours||[]).find(l=>l.name===form.name);
               if(emp) {
                  const existAtt = (data.attendance||[]).find(a=>a.name===form.name && a.date===date);
                  if(!existAtt) upd("attendance", arr=>[...arr, {id:uid(), date, siteId:emp.siteId, name:emp.name, role:emp.role, present:true, status:"present", ot:0}]);
@@ -5268,8 +5350,8 @@ function Main({user,onLogout,settings,setSettings}){
           <GR cols="1fr 1fr"><F label="Party Name"><Inp val={form.party||""} onChange={v=>sf("party",v)} placeholder="Client / Vendor / Person"/></F><F label="Party Type"><Sel val={form.partyType||"client"} onChange={v=>sf("partyType",v)} opts={["client","vendor","employee","other"]}/></F></GR>
           <GR cols="1fr 1fr"><F label="Site"><Sel val={form.siteId||""} onChange={v=>sf("siteId",v)} opts={siteOpts}/></F><F label="Amount"><Num val={form.amt} onChange={v=>sf("amt",v)}/></F></GR>
           <F label="Payment Mode"><div style={{display:"flex",gap:6,marginBottom:8}}>{["bank","petty"].map(m=><button key={m} onClick={()=>sf("via",m)} style={{flex:1,padding:"8px",borderRadius:7,border:"1px solid "+(form.via===m?C.or:"#1E2D45"),background:form.via===m?G(C.or,0.15):"#060C1A",color:form.via===m?C.or:C.gr,cursor:"pointer",fontFamily:"monospace",fontSize:11,fontWeight:form.via===m?700:400}}>{m==="bank"?"🏦 Bank":"💵 Petty Cash"}</button>)}</div></F>
-          {form.via==="bank"&&<F label="Bank Account"><Sel val={form.accountId||""} onChange={v=>sf("accountId",v)} opts={masters.banks.map(b=>({v:b.id,l:b.name}))}/></F>}
-          {form.via==="petty"&&<F label="Petty Cash Book"><Sel val={form.accountId||""} onChange={v=>sf("accountId",v)} opts={masters.pettyCash.map(p=>({v:p.id,l:p.name}))}/></F>}
+          {form.via==="bank"&&<F label="Bank Account"><Sel val={form.accountId||""} onChange={v=>sf("accountId",v)} opts={bankOpts}/></F>}
+          {form.via==="petty"&&<F label="Petty Cash Book"><Sel val={form.accountId||""} onChange={v=>sf("accountId",v)} opts={pettyOpts}/></F>}
           <F label="Description"><Inp val={form.desc||""} onChange={v=>sf("desc",v)}/></F>
           <F label="Reference / Cheque No"><Inp val={form.ref||""} onChange={v=>sf("ref",v)} placeholder="Cheque / RTGS no"/></F>
           <Btn full onClick={()=>{
@@ -5282,8 +5364,8 @@ function Main({user,onLogout,settings,setSettings}){
         {/* CONTRA */}
         {mod==="contra"&&<div>
           <GR cols="1fr 1fr"><F label="Date"><Inp val={form.date||""} onChange={v=>sf("date",v)} type="date"/></F><F label="Amount"><Num val={form.amt} onChange={v=>sf("amt",v)}/></F></GR>
-          <GR cols="1fr 1fr"><F label="From Type"><Sel val={form.fromType||"bank"} onChange={v=>{sf("fromType",v);sf("fromId",(v==="bank"?masters.banks[0]:masters.pettyCash[0]||{}).id||"");}} opts={[{v:"bank",l:"Bank Account"},{v:"petty",l:"Petty Cash"}]}/></F><F label="From Account"><Sel val={form.fromId||""} onChange={v=>sf("fromId",v)} opts={form.fromType==="petty"?masters.pettyCash.map(p=>({v:p.id,l:p.name})):masters.banks.map(b=>({v:b.id,l:b.name}))}/></F></GR>
-          <GR cols="1fr 1fr"><F label="To Type"><Sel val={form.toType||"petty"} onChange={v=>{sf("toType",v);sf("toId",(v==="bank"?masters.banks[0]:masters.pettyCash[0]||{}).id||"");}} opts={[{v:"bank",l:"Bank Account"},{v:"petty",l:"Petty Cash"}]}/></F><F label="To Account"><Sel val={form.toId||""} onChange={v=>sf("toId",v)} opts={form.toType==="petty"?masters.pettyCash.map(p=>({v:p.id,l:p.name})):masters.banks.map(b=>({v:b.id,l:b.name}))}/></F></GR>
+          <GR cols="1fr 1fr"><F label="From Type"><Sel val={form.fromType||"bank"} onChange={v=>{sf("fromType",v);sf("fromId",((v==="bank"?(masters.banks||[])[0]:(masters.pettyCash||[])[0])||{}).id||"");}} opts={[{v:"bank",l:"Bank Account"},{v:"petty",l:"Petty Cash"}]}/></F><F label="From Account"><Sel val={form.fromId||""} onChange={v=>sf("fromId",v)} opts={form.fromType==="petty"?pettyOpts:bankOpts}/></F></GR>
+          <GR cols="1fr 1fr"><F label="To Type"><Sel val={form.toType||"petty"} onChange={v=>{sf("toType",v);sf("toId",((v==="bank"?(masters.banks||[])[0]:(masters.pettyCash||[])[0])||{}).id||"");}} opts={[{v:"bank",l:"Bank Account"},{v:"petty",l:"Petty Cash"}]}/></F><F label="To Account"><Sel val={form.toId||""} onChange={v=>sf("toId",v)} opts={form.toType==="petty"?pettyOpts:bankOpts}/></F></GR>
           <F label="Description"><Inp val={form.desc||""} onChange={v=>sf("desc",v)} placeholder="Cash withdrawal / Bank transfer"/></F>
           <Btn full onClick={()=>{const amt=Number(form.amt)||0;if(form.fromType==="bank"&&form.fromId)upd("bankTxns",arr=>[...arr,{id:uid(),bankId:form.fromId,date:form.date,desc:form.desc,type:"Dr",amt,ref:"CONTRA"}]);else if(form.fromType==="petty"&&form.fromId)upd("pettyTxns",arr=>[...arr,{id:uid(),pettyId:form.fromId,date:form.date,desc:form.desc,type:"Dr",amt,by:"Contra"}]);if(form.toType==="bank"&&form.toId)upd("bankTxns",arr=>[...arr,{id:uid(),bankId:form.toId,date:form.date,desc:form.desc,type:"Cr",amt,ref:"CONTRA"}]);else if(form.toType==="petty"&&form.toId)upd("pettyTxns",arr=>[...arr,{id:uid(),pettyId:form.toId,date:form.date,desc:form.desc,type:"Cr",amt,by:"Contra"}]);saveTxn("contraEntries");}}>Save Contra Entry</Btn>
         </div>}
@@ -5311,8 +5393,8 @@ function Main({user,onLogout,settings,setSettings}){
         {mod==="transfers"&&<div>
           <GR cols="1fr 1fr"><F label="Date"><Inp val={form.date||""} onChange={v=>sf("date",v)} type="date"/></F><F label="Item / Machinery"><Inp val={form.item||""} onChange={v=>sf("item",v)}/></F></GR>
           <GR cols="1fr 1fr 1fr"><F label="Qty"><Num val={form.qty} onChange={v=>sf("qty",v)}/></F><F label="Unit"><Inp val={form.unit||""} onChange={v=>sf("unit",v)}/></F><F label="Rate"><Num val={form.rate} onChange={v=>sf("rate",v)}/></F></GR>
-          <GR cols="1fr 1fr"><F label="From Type"><Sel val={form.fromType||"godown"} onChange={v=>sf("fromType",v)} opts={[{v:"godown",l:"Godown"},{v:"site",l:"Site"}]}/></F><F label="From Location"><Sel val={form.fromId||""} onChange={v=>sf("fromId",v)} opts={form.fromType==="site"?masters.sites.map(s=>({v:s.id,l:s.name})):masters.godowns.map(g=>({v:g.id,l:g.name}))}/></F></GR>
-          <GR cols="1fr 1fr"><F label="To Type"><Sel val={form.toType||"site"} onChange={v=>sf("toType",v)} opts={[{v:"site",l:"Site"},{v:"godown",l:"Godown"}]}/></F><F label="To Location"><Sel val={form.toId||""} onChange={v=>sf("toId",v)} opts={form.toType==="site"?masters.sites.map(s=>({v:s.id,l:s.name})):masters.godowns.map(g=>({v:g.id,l:g.name}))}/></F></GR>
+          <GR cols="1fr 1fr"><F label="From Type"><Sel val={form.fromType||"godown"} onChange={v=>sf("fromType",v)} opts={[{v:"godown",l:"Godown"},{v:"site",l:"Site"}]}/></F><F label="From Location"><Sel val={form.fromId||""} onChange={v=>sf("fromId",v)} opts={form.fromType==="site"?(masters.sites||[]).map(s=>({v:s.id,l:s.name})):(masters.godowns||[]).map(g=>({v:g.id,l:g.name}))}/></F></GR>
+          <GR cols="1fr 1fr"><F label="To Type"><Sel val={form.toType||"site"} onChange={v=>sf("toType",v)} opts={[{v:"site",l:"Site"},{v:"godown",l:"Godown"}]}/></F><F label="To Location"><Sel val={form.toId||""} onChange={v=>sf("toId",v)} opts={form.toType==="site"?(masters.sites||[]).map(s=>({v:s.id,l:s.name})):(masters.godowns||[]).map(g=>({v:g.id,l:g.name}))}/></F></GR>
           <GR cols="1fr 1fr">
             <F label="Transfer Status"><Sel val={form.status||"In Transit"} onChange={v=>sf("status",v)} opts={["In Transit","Received at Destination","Returned to Origin"]}/></F>
             <F label="Description"><Inp val={form.desc||""} onChange={v=>sf("desc",v)} placeholder="Purpose / vehicle details"/></F>
@@ -5355,7 +5437,7 @@ function Main({user,onLogout,settings,setSettings}){
             <GR cols="1fr 1fr">
               <F label="Vendor"><Inp val={form.vendor||""} onChange={v=>sf("vendor",v)}/></F>
               <F label="Delivery Destination">
-                <Sel val={form.locId||""} onChange={v=>sf("locId",v)} opts={form.locType==="godown"?masters.godowns.map(g=>({v:g.id,l:g.name})):masters.sites.map(s=>({v:s.id,l:s.name}))}/>
+                <Sel val={form.locId||""} onChange={v=>sf("locId",v)} opts={form.locType==="godown"?(masters.godowns||[]).map(g=>({v:g.id,l:g.name})):(masters.sites||[]).map(s=>({v:s.id,l:s.name}))}/>
               </F>
             </GR>
             {poLines.length>0 ? (
@@ -5394,7 +5476,7 @@ function Main({user,onLogout,settings,setSettings}){
 
         {/* INVENTORY */}
         {mod==="inventory"&&<div>
-          <GR cols="1fr 1fr"><F label="Loc Type"><Sel val={form.locType||"site"} onChange={v=>sf("locType",v)} opts={[{v:"site",l:"Site"},{v:"godown",l:"Godown"}]}/></F><F label="Location"><Sel val={form.locId||""} onChange={v=>sf("locId",v)} opts={form.locType==="site"?masters.sites.map(s=>({v:s.id,l:s.name})):masters.godowns.map(g=>({v:g.id,l:g.name}))}/></F></GR>
+          <GR cols="1fr 1fr"><F label="Loc Type"><Sel val={form.locType||"site"} onChange={v=>sf("locType",v)} opts={[{v:"site",l:"Site"},{v:"godown",l:"Godown"}]}/></F><F label="Location"><Sel val={form.locId||""} onChange={v=>sf("locId",v)} opts={form.locType==="site"?(masters.sites||[]).map(s=>({v:s.id,l:s.name})):(masters.godowns||[]).map(g=>({v:g.id,l:g.name}))}/></F></GR>
           <F label="Item"><Inp val={form.item||""} onChange={v=>sf("item",v)}/></F>
           <GR cols="1fr 1fr 1fr"><F label="Unit"><Inp val={form.unit||""} onChange={v=>sf("unit",v)}/></F><F label="Opening Stock"><Num val={form.open} onChange={v=>sf("open",v)}/></F><F label="Min Stock Alert"><Num val={form.min} onChange={v=>sf("min",v)}/></F></GR>
           <GR cols="1fr 1fr 1fr"><F label="Received"><Num val={form.recv} onChange={v=>sf("recv",v)}/></F><F label="Used / Issued"><Num val={form.used} onChange={v=>sf("used",v)}/></F><F label="Rate per Unit"><Num val={form.rate} onChange={v=>sf("rate",v)}/></F></GR>
@@ -5404,12 +5486,12 @@ function Main({user,onLogout,settings,setSettings}){
 
         {/* OTHER INCOME */}
         {mod==="otherincome"&&<div>
-          <GR cols="1fr 1fr"><F label="Date"><Inp val={form.date||""} onChange={v=>sf("date",v)} type="date"/></F><F label="Site / Location"><Sel val={form.siteId||""} onChange={v=>sf("siteId",v)} opts={[{v:"",l:"Select"},{v:"OFFICE",l:"🏢 Head Office"},{v:"GODOWN",l:"🏭 Godown"},...masters.sites.map(s=>({v:s.id,l:s.name}))]}/></F></GR>
+          <GR cols="1fr 1fr"><F label="Date"><Inp val={form.date||""} onChange={v=>sf("date",v)} type="date"/></F><F label="Site / Location"><Sel val={form.siteId||""} onChange={v=>sf("siteId",v)} opts={[{v:"",l:"Select"},{v:"OFFICE",l:"🏢 Head Office"},{v:"GODOWN",l:"🏭 Godown"},...(masters.sites||[]).map(s=>({v:s.id,l:s.name}))]}/></F></GR>
           <GR cols="1fr 1fr"><F label="Category"><Sel val={form.cat||""} onChange={v=>sf("cat",v)} opts={[{v:"",l:"Select"},..."Scrap Sale,Inventory Sale,Labour Outsourced,Interest Income,Rental Income,Other".split(",")]}/></F><F label="Amount"><Num val={form.amt} onChange={v=>sf("amt",v)}/></F></GR>
           <F label="Description"><Inp val={form.desc||""} onChange={v=>sf("desc",v)} placeholder="Brief description of income source"/></F>
           <F label="Payment Via"><div style={{display:"flex",gap:6,marginBottom:8}}>{["bank","petty"].map(m=><button key={m} onClick={()=>sf("via",m)} style={{flex:1,padding:"8px",borderRadius:7,border:"1px solid "+(form.via===m?C.tl:"#1E2D45"),background:form.via===m?G(C.tl,0.15):"#060C1A",color:form.via===m?C.tl:C.gr,cursor:"pointer",fontFamily:"monospace",fontSize:11,fontWeight:form.via===m?700:400}}>{m==="bank"?"🏦 Bank":"💵 Cash"}</button>)}</div></F>
-          {form.via==="bank"&&<F label="Bank Account"><Sel val={form.accountId||""} onChange={v=>sf("accountId",v)} opts={masters.banks.map(b=>({v:b.id,l:b.name}))}/></F>}
-          {form.via==="petty"&&<F label="Petty Book"><Sel val={form.accountId||""} onChange={v=>sf("accountId",v)} opts={masters.pettyCash.map(p=>({v:p.id,l:p.name}))}/></F>}
+          {form.via==="bank"&&<F label="Bank Account"><Sel val={form.accountId||""} onChange={v=>sf("accountId",v)} opts={(masters.banks||[]).map(b=>({v:b.id,l:b.name}))}/></F>}
+          {form.via==="petty"&&<F label="Petty Book"><Sel val={form.accountId||""} onChange={v=>sf("accountId",v)} opts={(masters.pettyCash||[]).map(p=>({v:p.id,l:p.name}))}/></F>}
           <F label="Reference"><Inp val={form.ref||""} onChange={v=>sf("ref",v)} placeholder="Invoice / weighment slip no."/></F>
           <Btn full onClick={()=>{const newItem={...form,id:uid()};upd("otherIncome",arr=>modal.oid?arr.map(x=>x.id===modal.oid?{...newItem,id:modal.oid}:x):[...arr,newItem]);if(form.via==="bank"&&form.accountId)upd("bankTxns",arr=>[...arr,{id:uid(),bankId:form.accountId,date:form.date,desc:(form.cat||"")+" — "+form.desc,type:"Cr",amt:form.amt||0,ref:form.ref||""}]);else if(form.via==="petty"&&form.accountId)upd("pettyTxns",arr=>[...arr,{id:uid(),pettyId:form.accountId,date:form.date,desc:(form.cat||"")+" — "+form.desc,type:"Cr",amt:form.amt||0,by:user.name}]);setModal(null);setForm({});}}>Save Other Income</Btn>
         </div>}
@@ -5430,7 +5512,7 @@ function Main({user,onLogout,settings,setSettings}){
                 }
               }} opts={[{v:"",l:"Select Job Order"},...(data.jobOrders||[]).filter(j=>!form.siteId || j.siteId===form.siteId).map(j=>({v:j.id,l:j.joNo+" — "+sName(j.siteId)}))]}/>
             </F>
-            <F label="Supervisor"><Sel val={form.supervisor||""} onChange={v=>sf("supervisor",v)} opts={[{v:"",l:"Select Supervisor"},...masters.labours.filter(l=>l.role==="Supervisor").map(l=>l.name)]}/></F>
+            <F label="Supervisor"><Sel val={form.supervisor||""} onChange={v=>sf("supervisor",v)} opts={[{v:"",l:"Select Supervisor"},...(masters.labours||[]).filter(l=>l.role==="Supervisor").map(l=>l.name)]}/></F>
           </GR>
           <F label="Weather Condition"><Sel val={form.weather||"Clear"} onChange={v=>sf("weather",v)} opts={["Clear","Cloudy","Rain","Hot","Cold"]}/></F>
           
@@ -5632,7 +5714,7 @@ function Main({user,onLogout,settings,setSettings}){
             <F label="Current Status"><Sel val={form.status||"Open"} onChange={v=>sf("status",v)} opts={["Open","In Progress","Resolved","Rejected"]}/></F>
           </GR>
           <GR cols="1fr 1fr">
-            <F label="Assigned To"><Sel val={form.assignedTo||""} onChange={v=>sf("assignedTo",v)} opts={[{v:"",l:"Select Assignee"},...masters.users.map(u=>u.name),...masters.labours.map(l=>l.name)]}/></F>
+            <F label="Assigned To"><Sel val={form.assignedTo||""} onChange={v=>sf("assignedTo",v)} opts={[{v:"",l:"Select Assignee"},...(masters.users||[]).map(u=>u.name),...(masters.labours||[]).map(l=>l.name)]}/></F>
             <F label="Created By"><Inp val={form.createdBy||user.name} onChange={v=>sf("createdBy",v)}/></F>
           </GR>
           <F label="Issue Description"><Inp val={form.desc||""} onChange={v=>sf("desc",v)} placeholder="Full details, cause and required remediation"/></F>
@@ -5654,7 +5736,7 @@ function Main({user,onLogout,settings,setSettings}){
         {mod==="pr"&&(()=>{
           const jo=(data.jobOrders||[]).find(j=>j.id===form.joId);
           // BOM Material list from Job Order tasks
-          const bomMaterials=jo?(jo.tasks||[]).map(t=>({name:t.name, qty:t.qty||10, unit:t.unit||"Nos", budget:t.matBudget||0})) : masters.items.map(it=>({name:it.name, qty:999, unit:it.unit, budget:it.rate*10}));
+          const bomMaterials=jo?(jo.tasks||[]).map(t=>({name:t.name, qty:t.qty||10, unit:t.unit||"Nos", budget:t.matBudget||0})) : (masters.items||[]).map(it=>({name:it.name, qty:999, unit:it.unit, budget:(it.rate||0)*10}));
           const selectedBOM=bomMaterials.find(b=>b.name===form.material)||{};
           const maxAllowedQty=selectedBOM.qty||999999;
           const isManagerOrHigher=["Owner","Admin","Manager","Site Manager"].includes(user.role);
@@ -5726,7 +5808,7 @@ function Main({user,onLogout,settings,setSettings}){
 
     {/* ═══════════ MASTER MODALS ═══════════ */}
     {modal&&modal.t==="master"&&<Modal title={(modal.oidx!=null?"EDIT — ":"ADD — ")+modal.key.toUpperCase()} onClose={()=>setModal(null)}>
-      {modal.key==="sites"&&<div><F label="Name"><Inp val={form.name||""} onChange={v=>sf("name",v)}/></F><F label="Client"><Sel val={form.client||""} onChange={v=>sf("client",v)} opts={[{v:"",l:"Select Client"},...masters.clients.map(c=>({v:c.name,l:c.name}))]}/></F><F label="Location"><Inp val={form.loc||""} onChange={v=>sf("loc",v)}/></F><F label="Status"><Sel val={form.status||"Active"} onChange={v=>sf("status",v)} opts={["Active","Completed","On Hold"]}/></F><Btn full onClick={()=>{saveM("sites",form);setModal(null);}}>Save Site</Btn></div>}
+      {modal.key==="sites"&&<div><F label="Name"><Inp val={form.name||""} onChange={v=>sf("name",v)}/></F><F label="Client"><Sel val={form.client||""} onChange={v=>sf("client",v)} opts={[{v:"",l:"Select Client"},...(masters.clients||[]).map(c=>({v:c.name,l:c.name}))]}/></F><F label="Location"><Inp val={form.loc||""} onChange={v=>sf("loc",v)}/></F><F label="Status"><Sel val={form.status||"Active"} onChange={v=>sf("status",v)} opts={["Active","Completed","On Hold"]}/></F><Btn full onClick={()=>{saveM("sites",form);setModal(null);}}>Save Site</Btn></div>}
       {modal.key==="clients"&&<div>
         <F label="Name"><Inp val={form.name||""} onChange={v=>sf("name",v)}/></F>
         <F label="Contact Person"><Inp val={form.contact||""} onChange={v=>sf("contact",v)}/></F>
@@ -5788,10 +5870,10 @@ function Main({user,onLogout,settings,setSettings}){
         <div style={{...ss.card,padding:10,marginTop:6,marginBottom:10,background:"#060C1A"}}>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:6}}>
             <span style={{color:C.si,fontSize:10,textTransform:"uppercase"}}>Vendor Rate Memory</span>
-            <button style={{padding:"3px 8px",borderRadius:4,border:"1px solid "+C.br,background:"transparent",color:C.gr,fontSize:9,cursor:"pointer"}} onClick={()=>sf("vendorRateMemory",[...(form.vendorRateMemory||[]),{vendor:(masters.vendors[0]||{}).name||"",rate:form.rate||0,date:new Date().toISOString().slice(0,10)}])}>+ Add Vendor</button>
+            <button style={{padding:"3px 8px",borderRadius:4,border:"1px solid "+C.br,background:"transparent",color:C.gr,fontSize:9,cursor:"pointer"}} onClick={()=>sf("vendorRateMemory",[...(form.vendorRateMemory||[]),{vendor:((masters.vendors||[])[0]||{}).name||"",rate:form.rate||0,date:new Date().toISOString().slice(0,10)}])}>+ Add Vendor</button>
           </div>
           {(form.vendorRateMemory||[]).map((vrm,vi)=><div key={vi} style={{display:"grid",gridTemplateColumns:"2fr 1fr 1fr auto",gap:4,marginBottom:4}}>
-            <select style={{...ss.inp,marginBottom:0,fontSize:10}} value={vrm.vendor} onChange={e=>{const n=[...(form.vendorRateMemory||[])];n[vi]={...n[vi],vendor:e.target.value};sf("vendorRateMemory",n);}}>{masters.vendors.map(v=><option key={v.id} value={v.name}>{v.name}</option>)}</select>
+            <select style={{...ss.inp,marginBottom:0,fontSize:10}} value={vrm.vendor} onChange={e=>{const n=[...(form.vendorRateMemory||[])];n[vi]={...n[vi],vendor:e.target.value};sf("vendorRateMemory",n);}}>{(masters.vendors||[]).map(v=><option key={v.id} value={v.name}>{v.name}</option>)}</select>
             <input type="number" style={{...ss.inp,marginBottom:0,fontSize:10}} value={vrm.rate} onChange={e=>{const n=[...(form.vendorRateMemory||[])];n[vi]={...n[vi],rate:+e.target.value};sf("vendorRateMemory",n);}} placeholder="Rate"/>
             <input type="date" style={{...ss.inp,marginBottom:0,fontSize:10}} value={vrm.date} onChange={e=>{const n=[...(form.vendorRateMemory||[])];n[vi]={...n[vi],date:e.target.value};sf("vendorRateMemory",n);}}/>
             <button onClick={()=>{sf("vendorRateMemory",(form.vendorRateMemory||[]).filter((_,j)=>j!==vi));}} style={{background:"transparent",border:"none",color:C.rd,cursor:"pointer"}}>✕</button>
@@ -5812,7 +5894,7 @@ function Main({user,onLogout,settings,setSettings}){
             <span style={{color:C.or,fontWeight:700,fontSize:11}}>⚙ RATE &amp; COST ANALYSIS SUB-MODULE</span>
             <button style={{padding:"3px 8px",borderRadius:4,border:"1px solid "+C.or,background:G(C.or,0.1),color:C.or,fontSize:10,cursor:"pointer"}} onClick={()=>{
               const lines = form.analysisLines||[];
-              sf("analysisLines",[...lines,{inputItem:(masters.inputRates[0]||{}).name||"",qty:1,uom:(masters.inputRates[0]||{}).uom||"",rate:(masters.inputRates[0]||{}).rate||0}]);
+              sf("analysisLines",[...lines,{inputItem:((masters.inputRates||[])[0]||{}).name||"",qty:1,uom:((masters.inputRates||[])[0]||{}).uom||"",rate:((masters.inputRates||[])[0]||{}).rate||0}]);
             }}>+ Add Input Element</button>
           </div>
           {(form.analysisLines||[]).map((al,ai)=><div key={ai} style={{display:"grid",gridTemplateColumns:"2fr 0.8fr 0.8fr 1fr auto",gap:4,marginBottom:6,alignItems:"center"}}>
@@ -5821,7 +5903,7 @@ function Main({user,onLogout,settings,setSettings}){
               const n=[...(form.analysisLines||[])];
               n[ai]={...n[ai],inputItem:e.target.value,rate:item?item.rate:al.rate,uom:item?item.uom:al.uom};
               sf("analysisLines",n);
-            }}>{masters.inputRates.map(ir=><option key={ir.id} value={ir.name}>[{ir.type.slice(0,3).toUpperCase()}] {ir.name}</option>)}</select>
+            }}>{(masters.inputRates||[]).map(ir=><option key={ir.id} value={ir.name}>[{(ir.type||"material").slice(0,3).toUpperCase()}] {ir.name}</option>)}</select>
             <input type="number" style={{...ss.inp,marginBottom:0,fontSize:10}} value={al.qty} onChange={e=>{const n=[...(form.analysisLines||[])];n[ai]={...n[ai],qty:+e.target.value};sf("analysisLines",n);}} placeholder="Qty"/>
             <input style={{...ss.inp,marginBottom:0,fontSize:10}} value={al.uom} readOnly/>
             <input type="number" style={{...ss.inp,marginBottom:0,fontSize:10}} value={al.rate} onChange={e=>{const n=[...(form.analysisLines||[])];n[ai]={...n[ai],rate:+e.target.value};sf("analysisLines",n);}} placeholder="Rate"/>
@@ -5855,7 +5937,7 @@ function Main({user,onLogout,settings,setSettings}){
             <span style={{color:C.tl,fontWeight:700,fontSize:11}}>⚙ RATE &amp; COST ANALYSIS (GOODS &amp; SERVICES)</span>
             <button style={{padding:"3px 8px",borderRadius:4,border:"1px solid "+C.tl,background:G(C.tl,0.1),color:C.tl,fontSize:10,cursor:"pointer"}} onClick={()=>{
               const lines = form.analysisLines||[];
-              sf("analysisLines",[...lines,{inputItem:(masters.inputRates[0]||{}).name||"",qty:1,uom:(masters.inputRates[0]||{}).uom||"",rate:(masters.inputRates[0]||{}).rate||0}]);
+              sf("analysisLines",[...lines,{inputItem:((masters.inputRates||[])[0]||{}).name||"",qty:1,uom:((masters.inputRates||[])[0]||{}).uom||"",rate:((masters.inputRates||[])[0]||{}).rate||0}]);
             }}>+ Add Input Element</button>
           </div>
           {(form.analysisLines||[]).map((al,ai)=><div key={ai} style={{display:"grid",gridTemplateColumns:"2fr 0.8fr 0.8fr 1fr auto",gap:4,marginBottom:6,alignItems:"center"}}>
@@ -5864,7 +5946,7 @@ function Main({user,onLogout,settings,setSettings}){
               const n=[...(form.analysisLines||[])];
               n[ai]={...n[ai],inputItem:e.target.value,rate:item?item.rate:al.rate,uom:item?item.uom:al.uom};
               sf("analysisLines",n);
-            }}>{masters.inputRates.map(ir=><option key={ir.id} value={ir.name}>[{ir.type.slice(0,3).toUpperCase()}] {ir.name}</option>)}</select>
+            }}>{(masters.inputRates||[]).map(ir=><option key={ir.id} value={ir.name}>[{(ir.type||"material").slice(0,3).toUpperCase()}] {ir.name}</option>)}</select>
             <input type="number" style={{...ss.inp,marginBottom:0,fontSize:10}} value={al.qty} onChange={e=>{const n=[...(form.analysisLines||[])];n[ai]={...n[ai],qty:+e.target.value};sf("analysisLines",n);}} placeholder="Qty"/>
             <input style={{...ss.inp,marginBottom:0,fontSize:10}} value={al.uom} readOnly/>
             <input type="number" style={{...ss.inp,marginBottom:0,fontSize:10}} value={al.rate} onChange={e=>{const n=[...(form.analysisLines||[])];n[ai]={...n[ai],rate:+e.target.value};sf("analysisLines",n);}} placeholder="Rate"/>
@@ -5918,12 +6000,12 @@ function Main({user,onLogout,settings,setSettings}){
           saveM("labours",form);setModal(null);
         }}>Save HR Person</Btn>
       </div>}
-      {modal.key==="machinery"&&<div><F label="Machine Name"><Inp val={form.name||""} onChange={v=>sf("name",v)}/></F><F label="Type"><Inp val={form.type||""} onChange={v=>sf("type",v)}/></F><F label="Ownership"><Sel val={form.owner||"Owned"} onChange={v=>sf("owner",v)} opts={["Owned","Hired","Leased"]}/></F><F label="HSN Code"><Inp val={form.hsn||""} onChange={v=>sf("hsn",v)} placeholder="Machinery HSN"/></F><F label="Reg No"><Inp val={form.reg||""} onChange={v=>sf("reg",v)}/></F><F label="Rate per Day"><Num val={form.rate} onChange={v=>sf("rate",v)}/></F><GR cols="1fr 1fr"><F label="Location Type"><Sel val={form.locType||"site"} onChange={v=>sf("locType",v)} opts={[{v:"site",l:"Site"},{v:"godown",l:"Godown"}]}/></F><F label="Location"><Sel val={form.locId||""} onChange={v=>sf("locId",v)} opts={form.locType==="site"?masters.sites.map(s=>({v:s.id,l:s.name})):masters.godowns.map(g=>({v:g.id,l:g.name}))}/></F></GR><F label="Status"><Sel val={form.status||"Active"} onChange={v=>sf("status",v)} opts={["Active","Maintenance","Retired"]}/></F><Btn full onClick={()=>{saveM("machinery",form);setModal(null);}}>Save</Btn></div>}
+      {modal.key==="machinery"&&<div><F label="Machine Name"><Inp val={form.name||""} onChange={v=>sf("name",v)}/></F><F label="Type"><Inp val={form.type||""} onChange={v=>sf("type",v)}/></F><F label="Ownership"><Sel val={form.owner||"Owned"} onChange={v=>sf("owner",v)} opts={["Owned","Hired","Leased"]}/></F><F label="HSN Code"><Inp val={form.hsn||""} onChange={v=>sf("hsn",v)} placeholder="Machinery HSN"/></F><F label="Reg No"><Inp val={form.reg||""} onChange={v=>sf("reg",v)}/></F><F label="Rate per Day"><Num val={form.rate} onChange={v=>sf("rate",v)}/></F><GR cols="1fr 1fr"><F label="Location Type"><Sel val={form.locType||"site"} onChange={v=>sf("locType",v)} opts={[{v:"site",l:"Site"},{v:"godown",l:"Godown"}]}/></F><F label="Location"><Sel val={form.locId||""} onChange={v=>sf("locId",v)} opts={form.locType==="site"?(masters.sites||[]).map(s=>({v:s.id,l:s.name})):(masters.godowns||[]).map(g=>({v:g.id,l:g.name}))}/></F></GR><F label="Status"><Sel val={form.status||"Active"} onChange={v=>sf("status",v)} opts={["Active","Maintenance","Retired"]}/></F><Btn full onClick={()=>{saveM("machinery",form);setModal(null);}}>Save</Btn></div>}
       {modal.key==="banks"&&<div><F label="Bank Name"><Inp val={form.name||""} onChange={v=>sf("name",v)}/></F><F label="Account No"><Inp val={form.accNo||""} onChange={v=>sf("accNo",v)}/></F><GR cols="1fr 1fr"><F label="IFSC"><Inp val={form.ifsc||""} onChange={v=>sf("ifsc",v)}/></F><F label="Branch"><Inp val={form.branch||""} onChange={v=>sf("branch",v)}/></F></GR><F label="Opening Balance"><Num val={form.openBal} onChange={v=>sf("openBal",v)}/></F><Btn full onClick={()=>{saveM("banks",form);setModal(null);}}>Save Bank</Btn></div>}
-      {modal.key==="pettyCash"&&<div><F label="Name"><Inp val={form.name||""} onChange={v=>sf("name",v)}/></F><F label="Keeper Name"><Sel val={form.keeper||""} onChange={v=>sf("keeper",v)} opts={[{v:"",l:"Select Keeper from HR"},...masters.labours.map(l=>({v:l.name,l:l.name+" ("+l.role+")"}))]}/></F><F label="Opening Balance"><Num val={form.openBal} onChange={v=>sf("openBal",v)}/></F><Btn full onClick={()=>{saveM("pettyCash",form);setModal(null);}}>Save Petty Cash</Btn></div>}
+      {modal.key==="pettyCash"&&<div><F label="Name"><Inp val={form.name||""} onChange={v=>sf("name",v)}/></F><F label="Keeper Name"><Sel val={form.keeper||""} onChange={v=>sf("keeper",v)} opts={[{v:"",l:"Select Keeper from HR"},...(masters.labours||[]).map(l=>({v:l.name,l:l.name+" ("+(l.role||"")+")"}))]}/></F><F label="Opening Balance"><Num val={form.openBal} onChange={v=>sf("openBal",v)}/></F><Btn full onClick={()=>{saveM("pettyCash",form);setModal(null);}}>Save Petty Cash</Btn></div>}
       {modal.key==="godowns"&&<div><F label="Godown Name"><Inp val={form.name||""} onChange={v=>sf("name",v)}/></F><F label="Location / Address"><Inp val={form.loc||""} onChange={v=>sf("loc",v)}/></F><F label="Keeper / Incharge"><Inp val={form.keeper||""} onChange={v=>sf("keeper",v)}/></F><Btn full onClick={()=>{saveM("godowns",form);setModal(null);}}>Save</Btn></div>}
       {modal.key==="users"&&<div>
-        <F label="Full Name"><Sel val={form.name||""} onChange={v=>sf("name",v)} opts={[{v:"",l:"Select from HR"},...masters.labours.map(l=>l.name)]}/></F>
+        <F label="Full Name"><Sel val={form.name||""} onChange={v=>sf("name",v)} opts={[{v:"",l:"Select from HR"},...(masters.labours||[]).map(l=>l.name)]}/></F>
         <F label="Username"><Inp val={form.username||""} onChange={v=>sf("username",v)}/></F>
         <F label="Password"><input type="password" style={ss.inp} value={form.password||""} onChange={e=>sf("password",e.target.value)}/></F>
         <F label="Role"><Sel val={form.role||"Viewer"} onChange={v=>sf("role",v)} opts={["Admin","Manager","Accountant","Supervisor","Viewer"]}/></F>
@@ -5999,7 +6081,7 @@ function Main({user,onLogout,settings,setSettings}){
             {(form.logoUrl)?<div style={{position:"relative"}}><img src={form.logoUrl} style={{height:60,maxWidth:200,objectFit:"contain",borderRadius:6,border:"1px solid "+C.br,background:"white",padding:4}}/><button onClick={()=>sf("logoUrl","")} style={{position:"absolute",top:-4,right:-4,background:C.rd,border:"none",borderRadius:"50%",width:18,height:18,color:"white",cursor:"pointer",fontSize:11}}>x</button></div>:<div style={{width:100,height:60,borderRadius:6,border:"2px dashed "+C.br,background:"#060C1A",display:"flex",alignItems:"center",justifyContent:"center",color:C.gr,fontSize:9}}>No Logo</div>}
             <div><button onClick={()=>pickImage(url=>sf("logoUrl",url))} style={{padding:"6px 14px",borderRadius:6,border:"1px solid "+C.or,background:G(C.or,0.1),color:C.or,cursor:"pointer",fontFamily:"monospace",fontSize:11,fontWeight:700,display:"block",marginBottom:6}}>📷 Upload Logo</button><Inp val={form.logoUrl||""} onChange={v=>sf("logoUrl",v)} placeholder="Or paste image URL..."/></div>
           </div>
-        </F><Btn full onClick={()=>{setMasters(p=>({...p,company:{...form}}));setModal(null);}}>Save Company Info</Btn></div>}
+        </F><Btn full onClick={()=>{setMasters(p=>({...p,company:{...form,stakeholders:form.stakeholders||p.company?.stakeholders||INIT_M.company.stakeholders}}));setModal(null);}}>Save Company Info</Btn></div>}
     </Modal>}
 
     {/* ══ SO PROGRESS MODAL ══ */}
@@ -6055,7 +6137,7 @@ function Main({user,onLogout,settings,setSettings}){
             <div style={{fontSize:11,color:C.si,marginTop:2}}>Client: <b>{viewJo.client || so?.client || "—"}</b> · Site: <b>{sName(viewJo.siteId)}</b> · Date: <b>{viewJo.date}</b></div>
           </div>
           <div style={{display:"flex",gap:8}}>
-            <button onClick={()=>genJOPrint(viewJo, masters.company, {siteName:sName(viewJo.siteId), so, clientName:viewJo.client})} style={{padding:"6px 14px",borderRadius:6,border:"none",background:C.pu,color:"#fff",cursor:"pointer",fontWeight:700,fontSize:11,fontFamily:"monospace"}}>🖨 Print Job Order</button>
+            <button onClick={()=>genJOPrint(viewJo, masters.company || INIT_M.company, {siteName:sName(viewJo.siteId), so, clientName:viewJo.client})} style={{padding:"6px 14px",borderRadius:6,border:"none",background:C.pu,color:"#fff",cursor:"pointer",fontWeight:700,fontSize:11,fontFamily:"monospace"}}>🖨 Print Job Order</button>
             <button onClick={()=>setViewJo(null)} style={{padding:"6px 14px",borderRadius:6,border:"1px solid #1E2D45",background:"transparent",color:C.gr,cursor:"pointer",fontSize:11}}>Close</button>
           </div>
         </div>
@@ -6148,7 +6230,7 @@ function Main({user,onLogout,settings,setSettings}){
             <div style={{fontSize:11,color:C.si,marginTop:2}}>PR Ref: <b>{viewCcs.prNo||viewCcs.prId||"—"}</b> · Requisition Qty: <b>{viewCcs.qty} {viewCcs.unit}</b> · Site: <b>{sName(viewCcs.siteId)}</b> · Date: <b>{viewCcs.date}</b></div>
           </div>
           <div style={{display:"flex",gap:8}}>
-            <button onClick={()=>printCCS(viewCcs, masters.company)} style={{padding:"6px 14px",borderRadius:6,border:"none",background:C.or,color:"#000",cursor:"pointer",fontWeight:700,fontSize:11,fontFamily:"monospace"}}>🖨 Print CCS</button>
+            <button onClick={()=>printCCS(viewCcs, masters.company || INIT_M.company)} style={{padding:"6px 14px",borderRadius:6,border:"none",background:C.or,color:"#000",cursor:"pointer",fontWeight:700,fontSize:11,fontFamily:"monospace"}}>🖨 Print CCS</button>
             {viewCcs.status!=="PO Issued" && (
               <button onClick={()=>{
                 const chosenQuote = l1;
@@ -6265,7 +6347,7 @@ function Main({user,onLogout,settings,setSettings}){
             let reply = "";
             const qLower = chip.q.toLowerCase();
             if(qLower.includes("bank") || qLower.includes("cash")) {
-              reply = `🏦 Liquid Cash & Bank Position:\n- Total Bank Balances: ${INR(k.totalBankBal)}\n- Petty Cash: ${INR(k.totalPettyBal)}\n- Total Available Liquidity: ${INR(k.totalBankBal + k.totalPettyBal)}\nAccounts: ${masters.banks.map(b=>b.name+": "+INR(getBankBal(data.bankTxns||[],masters.banks,b.id))).join(", ")}`;
+              reply = `🏦 Liquid Cash & Bank Position:\n- Total Bank Balances: ${INR(k.totalBankBal)}\n- Petty Cash: ${INR(k.totalPettyBal)}\n- Total Available Liquidity: ${INR(k.totalBankBal + k.totalPettyBal)}\nAccounts: ${(masters.banks||[]).map(b=>b.name+": "+INR(getBankBal(data.bankTxns||[],masters.banks||[],b.id))).join(", ")}`;
             } else if(qLower.includes("stock") || qLower.includes("material")) {
               reply = `📦 Current Inventory Highlights:\n${(data.inventory||[]).slice(0,5).map(iv=>`- ${iv.item}: ${iv.close} ${iv.unit} (Min: ${iv.min})`).join("\n")}\nTotal recorded stock value: ${INR((data.inventory||[]).reduce((a,i)=>a+(i.close||0)*(i.rate||0),0))}`;
             } else if(qLower.includes("profit") || qLower.includes("margin") || qLower.includes("revenue")) {
@@ -6312,7 +6394,7 @@ function Main({user,onLogout,settings,setSettings}){
               const qLower = q.toLowerCase();
               let reply = `Here is what I found for "${q}":\n`;
               if(qLower.includes("bank") || qLower.includes("cash") || qLower.includes("balance")) {
-                reply += `Total liquid funds are ${INR(k.totalBankBal + k.totalPettyBal)} across ${masters.banks.length} banks and ${masters.pettyCash.length} petty cash books.`;
+                reply += `Total liquid funds are ${INR(k.totalBankBal + k.totalPettyBal)} across ${(masters.banks||[]).length} banks and ${(masters.pettyCash||[]).length} petty cash books.`;
               } else if(qLower.includes("profit") || qLower.includes("margin") || qLower.includes("rev")) {
                 reply += `Current revenue is ${INR(k.tB)} with gross profit ${INR(k.profit)} (${k.margin}% margin).`;
               } else if(qLower.includes("steel") || qLower.includes("cement") || qLower.includes("stock") || qLower.includes("inventory")) {
@@ -6322,7 +6404,7 @@ function Main({user,onLogout,settings,setSettings}){
               } else if(qLower.includes("issue") || qLower.includes("accident") || qLower.includes("safety")) {
                 reply += `There are ${(data.issues||[]).filter(i=>i.status==="Open").length} open issues and ${(data.issues||[]).filter(i=>i.isAccident).length} accidents recorded.`;
               } else {
-                reply += `Project financial summary: Revenue ${INR(k.tB)}, Expenses ${INR(k.tE)}, Materials ${INR(k.pB)}, Active Sites ${masters.sites.length}.`;
+                reply += `Project financial summary: Revenue ${INR(k.tB)}, Expenses ${INR(k.tE)}, Materials ${INR(k.pB)}, Active Sites ${(masters.sites||[]).length}.`;
               }
               setAiHistory(h=>[...h, userMsg, {role:"assistant", text:reply}]);
             }
@@ -6336,7 +6418,7 @@ function Main({user,onLogout,settings,setSettings}){
           const qLower = q.toLowerCase();
           let reply = `Here is what I found for "${q}":\n`;
           if(qLower.includes("bank") || qLower.includes("cash") || qLower.includes("balance")) {
-            reply += `Total liquid funds are ${INR(k.totalBankBal + k.totalPettyBal)} across ${masters.banks.length} banks and ${masters.pettyCash.length} petty cash books.`;
+            reply += `Total liquid funds are ${INR(k.totalBankBal + k.totalPettyBal)} across ${(masters.banks||[]).length} banks and ${(masters.pettyCash||[]).length} petty cash books.`;
           } else if(qLower.includes("profit") || qLower.includes("margin") || qLower.includes("rev")) {
             reply += `Current revenue is ${INR(k.tB)} with gross profit ${INR(k.profit)} (${k.margin}% margin).`;
           } else if(qLower.includes("steel") || qLower.includes("cement") || qLower.includes("stock") || qLower.includes("inventory")) {
@@ -6346,7 +6428,7 @@ function Main({user,onLogout,settings,setSettings}){
           } else if(qLower.includes("issue") || qLower.includes("accident") || qLower.includes("safety")) {
             reply += `There are ${(data.issues||[]).filter(i=>i.status==="Open").length} open issues and ${(data.issues||[]).filter(i=>i.isAccident).length} accidents recorded.`;
           } else {
-            reply += `Project financial summary: Revenue ${INR(k.tB)}, Expenses ${INR(k.tE)}, Materials ${INR(k.pB)}, Active Sites ${masters.sites.length}.`;
+            reply += `Project financial summary: Revenue ${INR(k.tB)}, Expenses ${INR(k.tE)}, Materials ${INR(k.pB)}, Active Sites ${(masters.sites||[]).length}.`;
           }
           setAiHistory(h=>[...h, userMsg, {role:"assistant", text:reply}]);
         }} color={C.tl}>Ask</Btn>
