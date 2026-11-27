@@ -78,13 +78,13 @@ const getBankBal=(txns,banks,id)=>{const b=banks.find(x=>x.id===id);return txns.
 const getPettyBal=(txns,books,id)=>{const b=books.find(x=>x.id===id);return txns.filter(t=>t.pettyId===id).reduce((a,t)=>a+(t.type==="Cr"?t.amt:-t.amt),(b?b.openBal:0));};
 
 /* ── Roles ── */
-const ALL_MODS=["dash","dpr","sales","purchase","hr","inventory","accounts","reports","masters","settings","calc"];
+const ALL_MODS=["dash","dpr","sales","purchase","hr","inventory","accounts","reports","sitedocs","masters","settings","calc"];
 const ROLE_ACCESS={
   Admin:ALL_MODS,
-  Manager:["dash","dpr","sales","purchase","hr","inventory","accounts","reports","settings"],
+  Manager:["dash","dpr","sales","purchase","hr","inventory","accounts","reports","sitedocs","settings"],
   Accountant:["dash","sales","purchase","accounts","reports"],
-  Supervisor:["dash","dpr","hr","inventory","purchase"],
-  Viewer:["dash","sales","reports"],
+  Supervisor:["dash","dpr","hr","inventory","purchase","sitedocs"],
+  Viewer:["dash","sales","reports","sitedocs"],
 };
 
 /* ══════════ MASTER DATA ══════════ */
@@ -99,7 +99,7 @@ const INIT_M={
   banks:[{id:"b1",name:"HDFC Current",accNo:"50100123456789",ifsc:"HDFC0001234",branch:"Andheri West",openBal:500000},{id:"b2",name:"SBI OD Account",accNo:"123456789012",ifsc:"SBIN0001234",branch:"Fort Mumbai",openBal:200000}],
   pettyCash:[{id:"p1",name:"Head Office Petty",keeper:"Admin",openBal:25000},{id:"p2",name:"Site S1 Petty",keeper:"Ramesh Kumar",openBal:10000},{id:"p3",name:"Site S2 Petty",keeper:"Priya Nair",openBal:8000}],
   godowns:[{id:"g1",name:"Central Godown Mumbai",loc:"Andheri East",keeper:"Store Manager"},{id:"g2",name:"Pune Yard",loc:"Hadapsar Pune",keeper:"Yard Incharge"}],
-  users:[{id:"u1",name:"Admin User",username:"admin",password:"admin123",role:"Admin",moduleAccess:ALL_MODS},{id:"u2",name:"Site Manager",username:"manager",password:"mgr123",role:"Manager",moduleAccess:["dash","dpr","sales","purchase","hr","inventory","accounts","reports"]},{id:"u3",name:"Accountant",username:"acc",password:"acc123",role:"Accountant",moduleAccess:["dash","sales","purchase","accounts","reports"]},{id:"u4",name:"Ramesh Kumar",username:"ramesh",password:"sup123",role:"Supervisor",moduleAccess:["dash","dpr","hr","inventory","purchase"]},{id:"u5",name:"View Only",username:"view",password:"view123",role:"Viewer",moduleAccess:["dash","sales","reports"]}],
+  users:[{id:"u1",name:"Admin User",username:"admin",password:"admin123",role:"Admin",moduleAccess:ALL_MODS},{id:"u2",name:"Site Manager",username:"manager",password:"mgr123",role:"Manager",moduleAccess:["dash","dpr","sales","purchase","hr","inventory","accounts","reports","sitedocs"]},{id:"u3",name:"Accountant",username:"acc",password:"acc123",role:"Accountant",moduleAccess:["dash","sales","purchase","accounts","reports"]},{id:"u4",name:"Ramesh Kumar",username:"ramesh",password:"sup123",role:"Supervisor",moduleAccess:["dash","dpr","hr","inventory","purchase","sitedocs"]},{id:"u5",name:"View Only",username:"view",password:"view123",role:"Viewer",moduleAccess:["dash","sales","reports","sitedocs"]}],
   expenseCats:["Labour","Machinery","Transport","Materials","Admin","Safety","Misc","Subcontract","Utilities","Fuel"],
   uom:[
     {id:"uom1",name:"Cum",param:"Volume",factor:1,baseUnit:"Cum"},
@@ -264,14 +264,16 @@ const loadData=()=>{
     const raw=localStorage.getItem("sl_data");
     if(!raw) return INIT_D;
     const parsed=JSON.parse(raw);
+    if(!parsed||typeof parsed!=="object") return INIT_D;
     const merged={...INIT_D,...parsed};
     Object.keys(INIT_D).forEach(k=>{
       if(merged[k]===undefined||merged[k]===null){
         merged[k]=INIT_D[k];
       }
     });
-    if(!merged.jobOrders||!merged.jobOrders.length) merged.jobOrders=INIT_D.jobOrders;
-    if(!merged.ccs||!merged.ccs.length) merged.ccs=INIT_D.ccs;
+    if(!Array.isArray(merged.jobOrders)||!merged.jobOrders.length) merged.jobOrders=INIT_D.jobOrders;
+    if(!Array.isArray(merged.ccs)||!merged.ccs.length) merged.ccs=INIT_D.ccs;
+    if(!Array.isArray(merged.siteDocs)) merged.siteDocs=INIT_D.siteDocs||[];
     return merged;
   }catch(e){
     console.error("Error loading sl_data:",e);
@@ -285,6 +287,14 @@ const persistData=(d)=>{
     localStorage.setItem("sl_last_saved",new Date().toISOString());
   }catch(e){
     console.error("Error saving sl_data:",e);
+    try{
+      localStorage.removeItem("sl_snapshots");
+      localStorage.setItem("sl_data",JSON.stringify(d));
+      localStorage.setItem("sl_last_saved",new Date().toISOString());
+      console.warn("Cleared non-critical snapshot cache to save transaction data.");
+    }catch(err2){
+      console.error("Critical: unable to persist sl_data even after cache purge:",err2);
+    }
   }
 };
 
@@ -310,6 +320,15 @@ const loadMasters=()=>{
     }
     if(!Array.isArray(merged.users)||!merged.users.length){
       merged.users=INIT_M.users;
+    }else{
+      merged.users=merged.users.map(u=>{
+        const roleMods=ROLE_ACCESS[u.role]||[];
+        let mods=Array.isArray(u.moduleAccess)?u.moduleAccess:roleMods;
+        if(u.role==="Admin"&&!mods.includes("sitedocs")){
+          mods=[...mods,"sitedocs"];
+        }
+        return {...u,moduleAccess:mods};
+      });
     }
     if(!Array.isArray(merged.uom)||!merged.uom.length){
       merged.uom=INIT_M.uom;
@@ -336,12 +355,23 @@ const persistMasters=(m)=>{
     localStorage.setItem("sl_masters",JSON.stringify(m));
   }catch(e){
     console.error("Error saving sl_masters:",e);
+    try{
+      localStorage.removeItem("sl_snapshots");
+      localStorage.setItem("sl_masters",JSON.stringify(m));
+      console.warn("Cleared non-critical snapshot cache to save masters data.");
+    }catch(err2){
+      console.error("Critical: unable to persist sl_masters even after cache purge:",err2);
+    }
   }
 };
 
 const getSessionUser=()=>{
   try{
-    return JSON.parse(localStorage.getItem("sl_session_user")||sessionStorage.getItem("sl_session_user")||"null");
+    const u = JSON.parse(localStorage.getItem("sl_session_user")||sessionStorage.getItem("sl_session_user")||"null");
+    if(u && u.role==="Admin" && Array.isArray(u.moduleAccess) && !u.moduleAccess.includes("sitedocs")){
+      u.moduleAccess = [...u.moduleAccess, "sitedocs"];
+    }
+    return u;
   }catch(e){
     return null;
   }
@@ -382,9 +412,18 @@ const saveSnapshot=(label="Manual Checkpoint", d=null, m=null, s=null)=>{
       recordCount: Object.values(dataToSave).reduce((acc, v)=>acc + (Array.isArray(v)?v.length:0), 0),
       payload: { data: dataToSave, masters: mastersToSave, settings: settingsToSave }
     };
-    const current = getSnapshots();
-    const updated = [snap, ...current.filter(x=>x.id!==snap.id)].slice(0, 8);
-    localStorage.setItem("sl_snapshots", JSON.stringify(updated));
+    let current = getSnapshots();
+    let updated = [snap, ...current.filter(x=>x.id!==snap.id)].slice(0, 3);
+    try{
+      localStorage.setItem("sl_snapshots", JSON.stringify(updated));
+    }catch(err){
+      console.warn("Quota warning while saving snapshot, reducing snapshots:", err);
+      try{
+        localStorage.setItem("sl_snapshots", JSON.stringify([snap]));
+      }catch(err2){
+        localStorage.removeItem("sl_snapshots");
+      }
+    }
     return snap;
   }catch(e){
     console.error("Error saving snapshot:", e);
@@ -1797,8 +1836,12 @@ export default function App(){
     setUser(u);
   };
 
-  const handleLogout=()=>{
-    saveSnapshot("Auto-Save before Logout");
+  const handleLogout=(currentData, currentMasters)=>{
+    const d = currentData || loadData();
+    const m = currentMasters || loadMasters();
+    persistData(d);
+    persistMasters(m);
+    saveSnapshot("Auto-Save before Logout", d, m);
     clearSessionUser();
     setUser(null);
   };
@@ -1880,10 +1923,25 @@ function Main({user,onLogout,settings,setSettings}){
   useEffect(()=>{persistData(data);},[data]);
   useEffect(()=>{persistMasters(masters);},[masters]);
 
+  // Ensure flush on unmount and page leave
+  useEffect(()=>{
+    const flush=()=>{
+      persistData(data);
+      persistMasters(masters);
+    };
+    window.addEventListener("beforeunload",flush);
+    window.addEventListener("pagehide",flush);
+    return ()=>{
+      flush();
+      window.removeEventListener("beforeunload",flush);
+      window.removeEventListener("pagehide",flush);
+    };
+  },[data,masters]);
+
   const sf=(f,v)=>setForm(p=>({...p,[f]:v}));
   const co=masters.company||INIT_M.company;
-  const userModAccess=user.moduleAccess||ROLE_ACCESS[user.role]||[];
-  const can=t=>userModAccess.includes(t);
+  const userModAccess = (user.role === "Admin") ? ALL_MODS : (user.moduleAccess || ROLE_ACCESS[user.role] || []);
+  const can = t => user.role === "Admin" || userModAccess.includes(t);
 
   const upd=(key,fn)=>{
     setData(p=>{
@@ -2205,7 +2263,11 @@ function Main({user,onLogout,settings,setSettings}){
 
       <div style={{width:1,background:C.br,height:26}}/>
       <div style={{display:"flex",alignItems:"center",gap:6}}><div style={{width:32,height:32,borderRadius:"50%",background:`linear-gradient(135deg,${G(C.pu,0.3)},${G(C.bl,0.2)})`,border:`1px solid ${G(C.pu,0.4)}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:14}}>👤</div><div><div style={{color:C.text,fontSize:12,fontWeight:700}}>{user.name}</div><div style={{color:C.gr,fontSize:10}}>{user.role}</div></div></div>
-      <button onClick={onLogout} style={{padding:"6px 14px",borderRadius:8,border:"1px solid rgba(248,113,113,.3)",background:"rgba(248,113,113,.08)",color:C.rd,cursor:"pointer",fontSize:11,fontFamily:"monospace",fontWeight:700}}>↩ Logout</button>
+      <button onClick={()=>{
+        persistData(data);
+        persistMasters(masters);
+        onLogout(data, masters);
+      }} style={{padding:"6px 14px",borderRadius:8,border:"1px solid rgba(248,113,113,.3)",background:"rgba(248,113,113,.08)",color:C.rd,cursor:"pointer",fontSize:11,fontFamily:"monospace",fontWeight:700}}>↩ Logout</button>
     </div>
     <div style={{display:"flex",flex:1,overflow:"hidden"}}>
       {/* SIDEBAR */}
