@@ -1183,7 +1183,7 @@ function KCard({label,value,sub,color,icon}){return <div style={{...ss.card,padd
 function SFilt({val,onChange}){return <div style={{display:"flex",gap:4,marginBottom:10}}>{["All","Paid","Partial","Unpaid"].map(s=><button key={s} onClick={()=>onChange(s)} style={{padding:"5px 14px",borderRadius:20,border:"1px solid "+(val===s?C.or:"#1E2D45"),background:val===s?G(C.or,0.15):"transparent",color:val===s?C.or:C.gr,cursor:"pointer",fontSize:10,fontFamily:"monospace",fontWeight:val===s?700:400}}>{s}</button>)}</div>;}
 function Modal({title,onClose,children,wide,xwide}){return <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.88)",zIndex:200,display:"flex",alignItems:"center",justifyContent:"center",padding:16,backdropFilter:"blur(4px)"}}><div style={{...ss.card,width:xwide?940:wide?700:480,maxHeight:"93vh",overflowY:"auto",padding:24,background:"linear-gradient(135deg,#0E1628,#0A1223)"}}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16,paddingBottom:12,borderBottom:BD}}><span style={{color:C.or,fontFamily:"monospace",fontWeight:700,fontSize:13,letterSpacing:1}}>{title}</span><button onClick={onClose} style={{background:"rgba(248,113,113,.1)",border:"1px solid rgba(248,113,113,.2)",color:C.rd,cursor:"pointer",fontSize:14,borderRadius:6,padding:"2px 8px",fontWeight:700}}>✕</button></div>{children}</div></div>;}
 function Confirm({label,onOk,onNo}){return <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.9)",zIndex:300,display:"flex",alignItems:"center",justifyContent:"center",backdropFilter:"blur(4px)"}}><div style={{...ss.card,padding:28,width:360,textAlign:"center",background:"linear-gradient(135deg,#0E1628,#0A1223)"}}><div style={{fontSize:36,marginBottom:10}}>⚠</div><div style={{color:"#E2E8F0",fontWeight:700,fontSize:16,marginBottom:6}}>Delete Record?</div><div style={{color:C.gr,fontSize:11,marginBottom:20,padding:"8px 12px",background:"rgba(248,113,113,.07)",borderRadius:7,border:"1px solid rgba(248,113,113,.2)"}}>{label}</div><div style={{display:"flex",gap:10,justifyContent:"center"}}><Btn onClick={onNo} color={C.gr}>Cancel</Btn><Btn onClick={onOk} color={C.rd}>Delete</Btn></div></div></div>;}
-function SubTabs({tabs,val,onChange}){return <div style={{display:"flex",gap:2,marginBottom:14,background:"#060C1A",borderRadius:10,padding:4,flexWrap:"wrap"}}>{(tabs||[]).map(t=><button key={t.v} onClick={()=>onChange(t.v)} style={{padding:"5px 14px",borderRadius:7,border:"none",fontFamily:"monospace",fontSize:10,fontWeight:700,cursor:"pointer",background:val===t.v?"linear-gradient(135deg,#1E2D45,#162236)":"transparent",color:val===t.v?C.or:C.gr,boxShadow:val===t.v?"0 2px 8px rgba(0,0,0,.4)":"none"}}><span style={{marginRight:4}}>{t.icon}</span>{t.l}</button>)}</div>;}
+function SubTabs({tabs,val,onChange}){return <div style={{display:"flex",gap:4,marginBottom:14,background:"#060C1A",borderRadius:10,padding:5,flexWrap:"wrap",border:"1px solid #16233B"}}>{(tabs||[]).map(t=><button key={t.v} onClick={()=>onChange(t.v)} style={{padding:"6px 14px",borderRadius:7,border:val===t.v?"1px solid rgba(245,158,11,.4)":"1px solid transparent",fontFamily:"monospace",fontSize:10.5,fontWeight:val===t.v?900:700,cursor:"pointer",background:val===t.v?"linear-gradient(135deg,#1E2D45,#162236)":"rgba(255,255,255,0.02)",color:val===t.v?C.or:"#94A3B8",boxShadow:val===t.v?"0 2px 10px rgba(0,0,0,.5)":"none"}}><span style={{marginRight:5}}>{t.icon}</span>{t.l}</button>)}</div>;}
 function PeriodBar({from,to,onFrom,onTo}){const PRESET=[{l:"Jan",f:"2025-01-01",t:"2025-01-31"},{l:"Feb",f:"2025-02-01",t:"2025-02-28"},{l:"Q1 '25",f:"2025-01-01",t:"2025-03-31"},{l:"All",f:"",t:""}];return <div style={{...ss.card,padding:"10px 14px",marginBottom:12,display:"flex",alignItems:"center",gap:10,flexWrap:"wrap",background:"linear-gradient(135deg,#0A1223,#060C1A)"}}><span style={{color:C.si,fontSize:10,fontWeight:700,letterSpacing:1}}>PERIOD</span><input type="date" style={{...ss.inp,marginBottom:0,width:130,fontSize:11}} value={from} onChange={e=>onFrom(e.target.value)}/><span style={{color:C.gr}}>→</span><input type="date" style={{...ss.inp,marginBottom:0,width:130,fontSize:11}} value={to} onChange={e=>onTo(e.target.value)}/>{PRESET.map(p=><button key={p.l} onClick={()=>{onFrom(p.f);onTo(p.t);}} style={{padding:"4px 10px",borderRadius:6,border:"1px solid #1E2D45",background:"transparent",color:C.gr,cursor:"pointer",fontSize:10,fontFamily:"monospace"}}>{p.l}</button>)}{(from||to)&&<button onClick={()=>{onFrom("");onTo("");}} style={{padding:"3px 8px",borderRadius:6,border:"1px solid rgba(248,113,113,.3)",background:"rgba(248,113,113,.07)",color:C.rd,cursor:"pointer",fontSize:10,fontFamily:"monospace"}}>✕ Clear</button>}</div>;}
 
 function LineItemsEditor({items,onChange,type,serviceOpts,itemOpts,gstOpts,showDiscount,showHSN}){
@@ -1222,7 +1222,7 @@ function Tbl({cols,rows,foot,onEdit,onDel,onRcv,onPrint,rcvLabel,csvName,printLa
   const rList=Array.isArray(rows)?rows:[];
   const cList=Array.isArray(cols)?cols:[];
   const filt=rList.filter(r=>!q||(Array.isArray(r)?r:[]).some(c=>String(c&&c.props?JSON.stringify(c.props.children||""):c||"").toLowerCase().includes(q.toLowerCase())));
-  const doCSV=()=>{const body=filt.map(r=>(Array.isArray(r)?r:[]).map(c=>{const v=c&&c.props?String(c.props.children||""):String(c||"");return '"'+v.replace(/"/g,"'")+'"';}).join(",")).join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([cList.join(",")+"\n"+body],{type:"text/csv"}));a.download=(csvName||"data")+".csv";a.click();};
+  const doCSV=()=>{const body=filt.map(r=>(Array.isArray(r)?r:[]).map(c=>{const v=c&&c.props?(Array.isArray(c.props.children)?c.props.children.join(""):String(c.props.children||"")):String(c||"");return '"'+v.replace(/"/g,"'")+'"';}).join(",")).join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([cList.join(",")+"\n"+body],{type:"text/csv"}));a.download=(csvName||"data")+".csv";a.click();};
   const hasAct=onEdit||onDel;
   return <div>
     <div style={{display:"flex",gap:8,marginBottom:10}}>
@@ -1857,18 +1857,18 @@ export default function App(){
 
 /* ══════════ MODULE CONFIG ══════════ */
 const MOD_GROUPS=[
-  {id:"dash",l:"Dashboard",icon:"📊",color:"#2DD4BF",desc:"Overview & KPIs"},
-  {id:"dpr",l:"DPR",icon:"📋",color:"#60A5FA",desc:"Daily Progress"},
-  {id:"sales",l:"Sales",icon:"💰",color:"#34D399",desc:"Orders, Invoices, DN"},
-  {id:"purchase",l:"Purchase",icon:"🛒",color:"#F87171",desc:"PO, Bills, CN"},
-  {id:"hr",l:"HR",icon:"👷",color:"#A78BFA",desc:"Attendance & Payroll"},
+  {id:"dash",l:"Dashboard",icon:"📊",color:"#00F5D4",desc:"Overview & KPIs"},
+  {id:"dpr",l:"DPR",icon:"📋",color:"#38BDF8",desc:"Daily Progress"},
+  {id:"sales",l:"Sales",icon:"💰",color:"#22C55E",desc:"Orders, Invoices, DN"},
+  {id:"purchase",l:"Purchase",icon:"🛒",color:"#FF5C5C",desc:"PO, Bills, CN"},
+  {id:"hr",l:"HR",icon:"👷",color:"#C084FC",desc:"Attendance & Payroll"},
   {id:"inventory",l:"Inventory",icon:"📦",color:"#FB923C",desc:"Stock & Godowns"},
-  {id:"accounts",l:"Accounts",icon:"🏦",color:"#F59E0B",desc:"Banks, Loans, Vouchers"},
-  {id:"reports",l:"Reports",icon:"📈",color:"#E879F9",desc:"P&L, BS, Ledger"},
-  {id:"sitedocs",l:"Site Docs",icon:"📁",color:"#60A5FA",desc:"Drawings & Office Docs"},
-  {id:"masters",l:"Masters",icon:"⚙",color:"#64748B",desc:"Master Data"},
-  {id:"settings",l:"Settings",icon:"🎨",color:"#94A3B8",desc:"Themes & Preferences"},
-  {id:"calc",l:"Civil Calc",icon:"🔢",color:"#34D399",desc:"Engineering Calculators"},
+  {id:"accounts",l:"Accounts",icon:"🏦",color:"#FBBF24",desc:"Banks, Loans, Vouchers"},
+  {id:"reports",l:"Reports",icon:"📈",color:"#F472B6",desc:"P&L, BS, Ledger"},
+  {id:"sitedocs",l:"Site Docs",icon:"📁",color:"#06B6D4",desc:"Drawings & Office Docs"},
+  {id:"masters",l:"Masters",icon:"⚙",color:"#818CF8",desc:"Master Data"},
+  {id:"settings",l:"Settings",icon:"🎨",color:"#34D399",desc:"Themes & Preferences"},
+  {id:"calc",l:"Civil Calc",icon:"🔢",color:"#FB7185",desc:"Engineering Calculators"},
 ];
 
 function Main({user,onLogout,settings,setSettings}){
@@ -2030,6 +2030,29 @@ function Main({user,onLogout,settings,setSettings}){
   const rData=useMemo(()=>{const filt=(arr,dk="date")=>(arr||[]).filter(x=>inPeriod(x[dk],rpFrom,rpTo));return{sales:filt(fData.sales),purchases:filt(fData.purchases),expenses:filt(fData.expenses),payroll:filt(fData.payroll,"month"),vouchers:filt(data.vouchers),bankTxns:filt(data.bankTxns),pettyTxns:filt(data.pettyTxns),debitNotes:filt(fData.debitNotes||[]),creditNotes:filt(fData.creditNotes||[])};},[fData,data,rpFrom,rpTo]);
 
   const sName=id=>{if(id==="CONSULTANCY")return"Consultancy";if(id==="OFFICE")return"Head Office";if(id==="GODOWN")return"Godown";return((masters.sites||[]).find(s=>s.id===id)||{}).name||id||"—";};
+  const sBadge=(id,extraStyle={})=>{
+    const name=sName(id);
+    return (
+      <span key={"sb_"+id} style={{
+        display:"inline-flex",
+        alignItems:"center",
+        gap:4,
+        color:"#38BDF8",
+        fontWeight:800,
+        fontSize:11,
+        background:"rgba(56,189,248,0.12)",
+        padding:"2px 8px",
+        borderRadius:6,
+        border:"1px solid rgba(56,189,248,0.35)",
+        whiteSpace:"nowrap",
+        letterSpacing:"0.2px",
+        textShadow:"0 0 8px rgba(56,189,248,0.35)",
+        ...extraStyle
+      }}>
+        📍 {name}
+      </span>
+    );
+  };
   const gName=id=>((masters.godowns||[]).find(g=>g.id===id)||{}).name||id||"—";
   const bName=id=>((masters.banks||[]).find(b=>b.id===id)||{}).name||id||"—";
   const pcName=id=>((masters.pettyCash||[]).find(p=>p.id===id)||{}).name||id||"—";
@@ -2273,19 +2296,106 @@ function Main({user,onLogout,settings,setSettings}){
       {/* SIDEBAR */}
       <div style={{width:168,background:"linear-gradient(180deg,#060C1A,#08101E)",borderRight:"1px solid #1A2840",flexShrink:0,overflowY:"auto",display:"flex",flexDirection:"column"}}>
         <div style={{padding:"10px 8px 8px",borderBottom:"1px solid #1A2840"}}>
-          <div style={{color:"#1E3A5F",fontSize:9,letterSpacing:1.5,marginBottom:6,paddingLeft:2,textTransform:"uppercase"}}>Site Filter</div>
-          {SITE_LIST.map(s=>{const active=site===s.id;return <div key={s.id} onClick={()=>setSite(s.id)} style={{padding:"5px 8px",borderRadius:7,marginBottom:2,cursor:"pointer",background:active?G(C.or,0.1):"transparent",borderLeft:"2px solid "+(active?C.or:"transparent")}}><div style={{color:active?C.or:"#334155",fontSize:10,fontWeight:active?700:400,lineHeight:1.3}}>{s.name}</div></div>;})}
+          <div style={{color:"#F59E0B",fontSize:10,fontWeight:900,letterSpacing:2,marginBottom:8,paddingLeft:4,textTransform:"uppercase",textShadow:"0 0 10px rgba(245,158,11,0.5)"}}>Site Filter</div>
+          {SITE_LIST.map(s=>{
+            const active=site===s.id;
+            return <div key={s.id} onClick={()=>setSite(s.id)} style={{
+              padding:"6px 9px",borderRadius:7,marginBottom:3,cursor:"pointer",
+              background:active?"linear-gradient(90deg, rgba(245,158,11,0.22), rgba(245,158,11,0.06))":"rgba(56,189,248,0.03)",
+              borderLeft:active?"3px solid #F59E0B":"2px solid rgba(56,189,248,0.25)",
+              borderTop:active?"1px solid rgba(245,158,11,0.3)":"1px solid transparent",
+              borderRight:active?"1px solid rgba(245,158,11,0.3)":"1px solid transparent",
+              borderBottom:active?"1px solid rgba(245,158,11,0.3)":"1px solid transparent",
+              boxShadow:active?"0 2px 10px rgba(0,0,0,0.3)":"none",
+              transition:"all 0.15s ease"
+            }}>
+              <div style={{
+                color:active?"#FBBF24":"#38BDF8",
+                fontSize:11,
+                fontWeight:active?900:800,
+                lineHeight:1.3,
+                letterSpacing:"0.2px",
+                textShadow:active?"0 0 12px rgba(245,158,11,0.65)":"0 0 8px rgba(56,189,248,0.4)"
+              }}>
+                {s.id!=="ALL"&&!s.name.includes("🏢")?"📍 ":""}{s.name}
+              </div>
+            </div>;
+          })}
         </div>
-        <div style={{padding:"10px 6px",flex:1}}>
-          <div style={{color:"#1E3A5F",fontSize:9,letterSpacing:1.5,marginBottom:8,paddingLeft:4,textTransform:"uppercase"}}>Modules</div>
-          {TABS.map(t=>{const active=tab===t.id;return <button key={t.id} onClick={()=>setTab(t.id)} style={{display:"flex",alignItems:"center",gap:8,width:"100%",textAlign:"left",padding:"8px 10px",borderRadius:9,marginBottom:3,color:"#E2E8F0",background:active?`linear-gradient(135deg,${G(t.color,0.15)},${G(t.color,0.05)})`:"transparent",border:`1px solid ${active?G(t.color,0.3):"transparent"}`,cursor:"pointer",fontSize:10,fontFamily:"monospace",fontWeight:active?700:400,boxShadow:active?"0 2px 12px rgba(0,0,0,.4)":"none"}}><span style={{fontSize:14,filter:active?"none":"grayscale(1) opacity(.4)"}}>{t.icon}</span><div style={{flex:1}}><div style={{color:active?t.color:"#4B6180",fontWeight:active?700:400,fontSize:10}}>{t.l}</div>{active&&<div style={{color:G(t.color,0.8),fontSize:8,marginTop:1}}>{t.desc}</div>}</div>{active&&<div style={{width:4,height:4,borderRadius:"50%",background:t.color}}/>}</button>;})}
+        <div style={{padding:"10px 8px",flex:1}}>
+          <div style={{color:"#38BDF8",fontSize:10,fontWeight:900,letterSpacing:2,marginBottom:10,paddingLeft:4,textTransform:"uppercase",textShadow:"0 0 10px rgba(56,189,248,0.45)"}}>Modules</div>
+          {TABS.map(t=>{
+            const active=tab===t.id;
+            return <button key={t.id} onClick={()=>setTab(t.id)} style={{
+              display:"flex",alignItems:"center",gap:9,width:"100%",textAlign:"left",
+              padding:"8px 10px",borderRadius:9,marginBottom:4,
+              background:active?`linear-gradient(135deg,${G(t.color,0.28)},${G(t.color,0.08)})`:"rgba(255,255,255,0.02)",
+              border:`1px solid ${active?t.color:"rgba(255,255,255,0.06)"}`,
+              cursor:"pointer",fontSize:11,fontFamily:"monospace",fontWeight:active?900:800,
+              boxShadow:active?`0 0 16px ${G(t.color,0.35)}, 0 2px 8px rgba(0,0,0,0.5)`:"none",
+              transition:"all 0.15s ease"
+            }}>
+              <span style={{fontSize:15,filter:active?"none":"drop-shadow(0 0 2px rgba(255,255,255,0.2))"}}>{t.icon}</span>
+              <div style={{flex:1}}>
+                <div style={{
+                  color:active?"#FFFFFF":t.color,
+                  fontWeight:active?900:800,
+                  fontSize:11,
+                  letterSpacing:"0.3px",
+                  textShadow:active?`0 0 10px ${t.color}, 0 0 20px ${G(t.color,0.6)}`:`0 0 8px ${G(t.color,0.4)}`
+                }}>
+                  {t.l}
+                </div>
+                {active&&<div style={{color:t.color,fontWeight:700,fontSize:8.5,marginTop:1,letterSpacing:"0.2px"}}>{t.desc}</div>}
+              </div>
+              {active&&<div style={{width:6,height:6,borderRadius:"50%",background:t.color,boxShadow:`0 0 8px ${t.color}`}}/>}
+            </button>;
+          })}
         </div>
         <div style={{padding:"8px",borderTop:"1px solid #1A2840",background:"#060C1A"}}><div style={{display:"flex",alignItems:"center",gap:6,padding:"6px 8px",borderRadius:7,background:"rgba(245,158,11,.05)",border:"1px solid rgba(245,158,11,.1)"}}><span style={{fontSize:14}}>🏗</span><div style={{flex:1}}><div style={{color:C.or,fontSize:9,fontWeight:700,letterSpacing:1}}>SITE LEDGER</div><div style={{color:"#1E3A5F",fontSize:8}}>v9 — Build 2025</div></div></div></div>
       </div>
       {/* CONTENT */}
       <div style={{flex:1,overflowY:"auto",overflowX:"hidden",background:C.bg2}}>
         <div style={{padding:"14px 18px 0",display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:14,borderBottom:"1px solid #1A2840",paddingBottom:14,background:"linear-gradient(180deg,#060C1A,transparent)"}}>
-          <div style={{display:"flex",alignItems:"center",gap:12}}><div style={{width:40,height:40,borderRadius:10,background:`linear-gradient(135deg,${G(curTab.color||C.or,0.2)},${G(curTab.color||C.or,0.05)})`,border:`1px solid ${G(curTab.color||C.or,0.3)}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:20}}>{curTab.icon}</div><div><h2 style={{margin:0,color:"#E2E8F0",fontSize:16,fontWeight:700}}>{curTab.l}</h2><div style={{color:C.gr,fontSize:10,marginTop:1}}>{site==="ALL"?"All Sites":sName(site)} · {user.role}</div></div></div>
+          <div style={{display:"flex",alignItems:"center",gap:14}}>
+            <div style={{
+              width:46,height:46,borderRadius:12,
+              background:`linear-gradient(135deg,${G(curTab.color||C.or,0.32)},${G(curTab.color||C.or,0.08)})`,
+              border:`1.5px solid ${G(curTab.color||C.or,0.6)}`,
+              display:"flex",alignItems:"center",justifyContent:"center",
+              fontSize:22,
+              boxShadow:`0 0 18px ${G(curTab.color||C.or,0.35)}`
+            }}>
+              {curTab.icon}
+            </div>
+            <div>
+              <h2 style={{
+                margin:0,
+                color:curTab.color||"#F59E0B",
+                fontSize:22,
+                fontWeight:900,
+                letterSpacing:"0.5px",
+                textShadow:`0 0 18px ${G(curTab.color||"#F59E0B",0.55)}, 0 2px 4px rgba(0,0,0,0.6)`
+              }}>
+                {curTab.l}
+              </h2>
+              <div style={{display:"flex",alignItems:"center",gap:8,marginTop:4}}>
+                <span style={{
+                  display:"inline-flex",alignItems:"center",gap:5,
+                  padding:"3px 10px",borderRadius:7,
+                  background:"linear-gradient(135deg,rgba(56,189,248,0.22),rgba(56,189,248,0.08))",
+                  border:"1.5px solid rgba(56,189,248,0.5)",
+                  color:"#38BDF8",fontWeight:900,fontSize:11.5,
+                  boxShadow:"0 0 12px rgba(56,189,248,0.3)",
+                  letterSpacing:"0.3px",
+                  textShadow:"0 0 8px rgba(56,189,248,0.5)"
+                }}>
+                  📍 {site==="ALL"?"All Sites":sName(site)}
+                </span>
+                <span style={{color:"#94A3B8",fontSize:11,fontWeight:600}}>· {user.role}</span>
+              </div>
+            </div>
+          </div>
           <div style={{display:"flex",gap:6,flexWrap:"wrap",justifyContent:"flex-end"}}>
             {tab==="dash"&&<Btn onClick={()=>setShowKPIs(!showKPIs)} color={C.gr} icon={showKPIs?"🙈":"👁"}>{showKPIs?"Hide KPIs":"Show KPIs"}</Btn>}
             {tab==="dpr"&&dprSub==="dpr"&&site!=="ALL"&&<Btn onClick={()=>openAdd("dpr")} color={C.bl} icon="＋">Add DPR</Btn>}
@@ -2451,7 +2561,7 @@ function Main({user,onLogout,settings,setSettings}){
                     <div style={{display:"flex", justifyContent:"space-between", alignItems:"flex-start", marginBottom:8, flexWrap:"wrap", gap:6}}>
                       <div>
                         <span style={{color:C.pu, fontWeight:700, fontSize:13}}>{jo.joNo}</span>
-                        <span style={{color:C.si, fontSize:11, marginLeft:8}}>📍 {sName(jo.siteId)}</span>
+                        {sBadge(jo.siteId, {marginLeft:8})}
                         {so && <span style={{color:C.gr, fontSize:10, marginLeft:8}}>({so.desc})</span>}
                         {isOverrun && <span style={{marginLeft:8, padding:"2px 6px", borderRadius:4, background:G(C.rd,0.2), color:C.rd, fontSize:9, fontWeight:700}}>⚠ COST OVERRUN ({Math.round(((totAct-totBudget)/totBudget)*100)}%)</span>}
                       </div>
@@ -2528,7 +2638,9 @@ function Main({user,onLogout,settings,setSettings}){
                       {iss.isAccident && <span style={{color:C.rd, fontSize:10, fontWeight:700}}>🚨 ACCIDENT</span>}
                       <b style={{color:"#E2E8F0", fontSize:11}}>{iss.title}</b>
                     </div>
-                    <div style={{color:C.gr, fontSize:9, marginTop:2}}>📍 {sName(iss.siteId)} · Assigned: {iss.assignedTo} · Due: {iss.dueDate}</div>
+                    <div style={{display:"flex", alignItems:"center", gap:6, marginTop:4}}>
+                      {sBadge(iss.siteId)} <span style={{color:C.gr, fontSize:9}}>· Assigned: {iss.assignedTo} · Due: {iss.dueDate}</span>
+                    </div>
                   </div>
                   <Tag c={iss.status==="Resolved"?"g":iss.priority==="High"?"r":"o"} ch={iss.status}/>
                 </div>
@@ -2631,7 +2743,7 @@ function Main({user,onLogout,settings,setSettings}){
                   <div style={{padding:"10px 16px",borderBottom:BD,display:"flex",justifyContent:"space-between",alignItems:"center",background:G(C.bl,0.06)}}>
                     <div>
                       <span style={{color:C.or,fontWeight:700,fontSize:12}}>DPR — {d.date}</span>
-                      <span style={{color:C.gr,fontSize:10,marginLeft:10}}>{sName(d.siteId)}</span>
+                      {sBadge(d.siteId, {marginLeft:10})}
                       {jo&&<span style={{color:C.pu,fontSize:10,marginLeft:10}}>JO: <b>{jo.joNo}</b></span>}
                       {so&&<span style={{color:C.tl,fontSize:10,marginLeft:10}}>SO: {so.desc}</span>}
                       {d.hasAccident&&<span style={{background:"rgba(248,113,113,.2)",color:C.rd,padding:"2px 8px",borderRadius:4,fontSize:9,fontWeight:700,marginLeft:8}}>🚨 ACCIDENT REPORTED</span>}
@@ -2685,7 +2797,9 @@ function Main({user,onLogout,settings,setSettings}){
                     <div>
                       <b style={{color:C.pu,fontSize:13}}>{jo.joNo}</b> <span style={{color:C.text,fontSize:12}}>— {so?so.desc:sName(jo.siteId)}</span>
                     </div>
-                    <span style={{color:C.gr,fontSize:10}}>Site: {sName(jo.siteId)} · {tasks.length} tasks</span>
+                    <div style={{display:"flex",alignItems:"center",gap:6}}>
+                      {sBadge(jo.siteId)} <span style={{color:C.gr,fontSize:10}}>· {tasks.length} tasks</span>
+                    </div>
                   </div>
                   <div style={{overflowX:"auto"}}>
                     <table style={{width:"100%",borderCollapse:"collapse",fontSize:10}}>
@@ -2732,7 +2846,7 @@ function Main({user,onLogout,settings,setSettings}){
                 <tbody>{(data.issues||[]).filter(iss=>issueFilter==="All"||iss.status===issueFilter).length===0?<tr><td colSpan={10} style={{...ss.td,textAlign:"center",color:"#334155",padding:32}}>No issues recorded</td></tr>:(data.issues||[]).filter(iss=>issueFilter==="All"||iss.status===issueFilter).map((iss,idx)=>{
                   return <tr key={idx} onMouseEnter={e=>e.currentTarget.style.background="#0A1223"} onMouseLeave={e=>e.currentTarget.style.background=""}>
                     <td style={ss.td}><b>{iss.title}</b><div style={{fontSize:10,color:C.gr}}>{iss.desc}</div></td>
-                    <td style={ss.td}>{sName(iss.siteId)}</td>
+                    <td style={ss.td}>{sBadge(iss.siteId)}</td>
                     <td style={ss.td}><Tag c={iss.priority==="Critical"||iss.priority==="High"?"r":iss.priority==="Medium"?"o":"g"} ch={iss.priority}/></td>
                     <td style={ss.td}><span style={{color:iss.status==="Open"&&new Date(iss.dueDate)<new Date()?C.rd:C.text}}>{iss.dueDate}</span></td>
                     <td style={ss.td}><Tag c={iss.status==="Resolved"?"g":iss.status==="Rejected"?"r":"o"} ch={iss.status}/></td>
@@ -2782,7 +2896,7 @@ function Main({user,onLogout,settings,setSettings}){
                     <td style={ss.td}>{r.date}</td>
                     <td style={ss.td}><b style={{color:C.pu}}>{r.joNo}</b></td>
                     <td style={ss.td}>{so ? so.client+" — "+so.desc : (r.client ? r.client+" — "+(r.jobName||"") : "—")}</td>
-                    <td style={ss.td}>{sName(r.siteId)}</td>
+                    <td style={ss.td}>{sBadge(r.siteId)}</td>
                     <td style={ss.td}><b style={{color:C.or}}>{INR(totalMat+totalLab+totalMac)}</b></td>
                     <td style={ss.td}>{r.tasks?.length||0} Tasks</td>
                     <td style={ss.td}><div style={{display:"flex",gap:4,flexWrap:"wrap"}}>
@@ -2850,7 +2964,7 @@ function Main({user,onLogout,settings,setSettings}){
                   const billed=(fData.sales||[]).filter(s=>s.soId===r.id).reduce((a,s)=>a+cS(s).basic,0);
                   const convd=(r.convertedInvs||[]).length;
                   return <tr key={idx} onMouseEnter={e=>e.currentTarget.style.background="#0A1223"} onMouseLeave={e=>e.currentTarget.style.background=""}>
-                    <td style={ss.td}>{r.date}</td><td style={ss.td}>{sName(r.siteId)}</td><td style={ss.td}>{r.client}</td><td style={ss.td}>{r.desc}</td>
+                    <td style={ss.td}>{r.date}</td><td style={ss.td}>{sBadge(r.siteId)}</td><td style={ss.td}>{r.client}</td><td style={ss.td}>{r.desc}</td>
                     <td style={ss.td}><b style={{color:C.or}}>{INR(tv)}</b></td>
                     <td style={ss.td}><span style={{color:C.gn}}>{INR(billed)}</span></td>
                     <td style={ss.td}><span style={{color:C.rd}}>{INR(tv-billed)}</span></td>
@@ -2877,7 +2991,7 @@ function Main({user,onLogout,settings,setSettings}){
             </div>
             <SFilt val={fSt} onChange={setFSt}/>
             <Tbl cols={["Date","Site","Client","Invoice","Desc","Basic","Disc","GST","Net","Rcvd","Bal","EWB","Status"]}
-              rows={byStatus(fData.sales||[],s=>cS(s).net).map(r=>{const c=cS(r),bal=c.net-(r.paidAmt||0),st=pSt(r.paidAmt||0,c.net);return[r.date,sName(r.siteId),r.client,<b key="i" style={{color:C.pu}}>{r.inv}</b>,r.desc,INR(c.basic),c.discount>0?<Tag key="d" c="g" ch={"–"+INR(c.discount)}/>:"—",<Tag key="g" c="o" ch="GST"/>,INR(c.net),<span key="p" style={{color:C.gn}}>{INR(r.paidAmt||0)}</span>,<b key="b" style={{color:bal>0?C.rd:C.gn}}>{INR(bal)}</b>,r.eWayBill?<Tag key="ew" c="b" ch="EWB"/>:"—",<Tag key="s" c={st==="Paid"?"g":st==="Partial"?"o":"r"} ch={st}/>];})}
+              rows={byStatus(fData.sales||[],s=>cS(s).net).map(r=>{const c=cS(r),bal=c.net-(r.paidAmt||0),st=pSt(r.paidAmt||0,c.net);return[r.date,sBadge(r.siteId),r.client,<b key="i" style={{color:C.pu}}>{r.inv}</b>,r.desc,INR(c.basic),c.discount>0?<Tag key="d" c="g" ch={"–"+INR(c.discount)}/>:"—",<Tag key="g" c="o" ch="GST"/>,INR(c.net),<span key="p" style={{color:C.gn}}>{INR(r.paidAmt||0)}</span>,<b key="b" style={{color:bal>0?C.rd:C.gn}}>{INR(bal)}</b>,r.eWayBill?<Tag key="ew" c="b" ch="EWB"/>:"—",<Tag key="s" c={st==="Paid"?"g":st==="Partial"?"o":"r"} ch={st}/>];})}
               foot={["","","","","","Total","","",INR(k.net),"","","",""]}
               onEdit={i=>openEdit("sales",byStatus(fData.sales||[],s=>cS(s).net)[i])}
               onDel={i=>{const e=byStatus(fData.sales||[],s=>cS(s).net)[i];setDel({key:"sales",id:e.id,label:e.inv});}}
@@ -2900,7 +3014,7 @@ function Main({user,onLogout,settings,setSettings}){
               {["Scrap Sale","Labour Outsourced","Other"].map(cat=><KCard key={cat} icon="💹" label={cat} value={INR((fData.otherIncome||[]).filter(x=>x.cat===cat).reduce((a,b)=>a+b.amt,0))} color={C.tl}/>)}
             </div>
             <Tbl cols={["Date","Site","Category","Description","Amount","Via","Reference"]}
-              rows={(fData.otherIncome||[]).map(r=>[r.date,sName(r.siteId),<Tag key="c" c="t" ch={r.cat}/>,r.desc,<b key="a" style={{color:C.tl}}>{INR(r.amt)}</b>,<Tag key="v" c={r.via==="bank"?"b":"o"} ch={r.via}/>,<span key="r" style={{color:C.gr,fontSize:10}}>{r.ref||"—"}</span>])}
+              rows={(fData.otherIncome||[]).map(r=>[r.date,sBadge(r.siteId),<Tag key="c" c="t" ch={r.cat}/>,r.desc,<b key="a" style={{color:C.tl}}>{INR(r.amt)}</b>,<Tag key="v" c={r.via==="bank"?"b":"o"} ch={r.via}/>,<span key="r" style={{color:C.gr,fontSize:10}}>{r.ref||"—"}</span>])}
               onEdit={i=>openEdit("otherincome",fData.otherIncome[i])}
               onDel={i=>setDel({key:"otherIncome",id:fData.otherIncome[i].id,label:fData.otherIncome[i].desc})}
               csvName="other_income"/>
@@ -2916,7 +3030,7 @@ function Main({user,onLogout,settings,setSettings}){
             <Tbl cols={["Date","Site","Client","Quotation No","Description","Value","Validity","Status","Actions"]}
               rows={(fData.estimates||[]).map(r=>{const li=calcLI(r.lineItems||[]);return[
                 r.date,
-                sName(r.siteId),
+                sBadge(r.siteId),
                 r.client,
                 <b key="e" style={{color:C.pu}}>{r.estNo||r.qtnNo}</b>,
                 r.desc,
@@ -2958,7 +3072,7 @@ function Main({user,onLogout,settings,setSettings}){
           {/* TAB 6: PROFORMA */}
           {salesSub==="proforma"&&<div>
             <Tbl cols={["Date","Site","Client","PF No","Description","Value","Valid Till"]}
-              rows={(fData.proforma||[]).map(r=>{const li=calcLI(r.lineItems||[]);return[r.date,sName(r.siteId),r.client,<b key="p" style={{color:C.pu}}>{r.pfNo}</b>,r.desc,<b key="v" style={{color:C.or}}>{INR(li.total)}</b>,r.validTill||"—"];})}
+              rows={(fData.proforma||[]).map(r=>{const li=calcLI(r.lineItems||[]);return[r.date,sBadge(r.siteId),r.client,<b key="p" style={{color:C.pu}}>{r.pfNo}</b>,r.desc,<b key="v" style={{color:C.or}}>{INR(li.total)}</b>,r.validTill||"—"];})}
               onEdit={i=>openEdit("proforma",fData.proforma[i])}
               onDel={i=>setDel({key:"proforma",id:fData.proforma[i].id,label:fData.proforma[i].desc})}
               onPrint={i=>{const e=fData.proforma[i];genInv(e,co,(masters.clients||[]).find(c=>c.name===e.client),{isProforma:true});}}
@@ -2970,7 +3084,7 @@ function Main({user,onLogout,settings,setSettings}){
             <div style={{...ss.card,padding:"8px 14px",marginBottom:10,background:G(C.rd,0.07),border:`1px solid ${G(C.rd,0.2)}`}}><span style={{color:C.rd,fontSize:11}}>Debit Notes increase the amount receivable from client — price revisions, additional work, or extra charges.</span></div>
             <SFilt val={fSt} onChange={setFSt}/>
             <Tbl cols={["Date","Site","Client","DN No","Inv Ref","Reason","Value","Paid","Balance","Status"]}
-              rows={byStatus(fData.debitNotes||[],d=>cS(d).net).map(r=>{const c=cS(r),bal=c.net-(r.paidAmt||0),st=pSt(r.paidAmt||0,c.net);return[r.date,sName(r.siteId),r.client,<b key="d" style={{color:C.rd}}>{r.dnNo}</b>,<span key="ref" style={{color:C.gr,fontSize:10}}>{r.invRef||"—"}</span>,r.reason,<b key="v" style={{color:C.or}}>{INR(c.net)}</b>,<span key="p" style={{color:C.gn}}>{INR(r.paidAmt||0)}</span>,<b key="b" style={{color:bal>0?C.rd:C.gn}}>{INR(bal)}</b>,<Tag key="s" c={st==="Paid"?"g":st==="Partial"?"o":"r"} ch={st}/>];})}
+              rows={byStatus(fData.debitNotes||[],d=>cS(d).net).map(r=>{const c=cS(r),bal=c.net-(r.paidAmt||0),st=pSt(r.paidAmt||0,c.net);return[r.date,sBadge(r.siteId),r.client,<b key="d" style={{color:C.rd}}>{r.dnNo}</b>,<span key="ref" style={{color:C.gr,fontSize:10}}>{r.invRef||"—"}</span>,r.reason,<b key="v" style={{color:C.or}}>{INR(c.net)}</b>,<span key="p" style={{color:C.gn}}>{INR(r.paidAmt||0)}</span>,<b key="b" style={{color:bal>0?C.rd:C.gn}}>{INR(bal)}</b>,<Tag key="s" c={st==="Paid"?"g":st==="Partial"?"o":"r"} ch={st}/>];})}
               onEdit={i=>openEdit("debitNote",byStatus(fData.debitNotes||[],d=>cS(d).net)[i])}
               onDel={i=>{const e=byStatus(fData.debitNotes||[],d=>cS(d).net)[i];setDel({key:"debitNotes",id:e.id,label:e.dnNo});}}
               onRcv={i=>openRcv("debitNotes",byStatus(fData.debitNotes||[],d=>cS(d).net)[i])} rcvLabel="Receive"
@@ -3007,7 +3121,7 @@ function Main({user,onLogout,settings,setSettings}){
                   return <tr key={idx} onMouseEnter={e=>e.currentTarget.style.background="#0A1223"} onMouseLeave={e=>e.currentTarget.style.background=""}>
                     <td style={ss.td}><b style={{color:C.pu}}>{pr.prNo||pr.id}</b></td>
                     <td style={ss.td}>{pr.date}</td>
-                    <td style={ss.td}>{sName(pr.siteId)}</td>
+                    <td style={ss.td}>{sBadge(pr.siteId)}</td>
                     <td style={ss.td}>{jo ? jo.joNo : pr.joId||"—"}</td>
                     <td style={ss.td}><b>{pr.material}</b><div style={{fontSize:9,color:C.gr}}>{pr.reason||"—"}</div></td>
                     <td style={{...ss.td,color:C.or,fontWeight:700}}>{pr.qty} {pr.unit}</td>
@@ -3049,7 +3163,7 @@ function Main({user,onLogout,settings,setSettings}){
                     <td style={ss.td}>{r.date}</td>
                     <td style={ss.td}><b style={{color:C.pu}}>{r.ccsNo||r.id}</b></td>
                     <td style={ss.td}>{r.prNo||r.prId||"—"}</td>
-                    <td style={ss.td}>{sName(r.siteId)}</td>
+                    <td style={ss.td}>{sBadge(r.siteId)}</td>
                     <td style={ss.td}><b>{r.material}</b><div style={{fontSize:10,color:C.or}}>{r.qty} {r.unit}</div></td>
                     <td style={ss.td}>
                       <div style={{fontSize:10}}>
@@ -3121,7 +3235,7 @@ function Main({user,onLogout,settings,setSettings}){
               rows={(fData.purchaseOrders||[]).map(r=>{const li=calcLI(r.lineItems||[]);const tv=li.total||0;const recv=(fData.purchases||[]).filter(p=>p.poId===r.id).reduce((a,p)=>a+cP(p).b,0);return[
                 r.date,
                 <b key="po" style={{color:C.pu}}>{r.poNo||r.id}</b>,
-                sName(r.siteId),
+                sBadge(r.siteId),
                 r.vendor,
                 r.desc,
                 <b key="t" style={{color:C.or}}>{INR(tv)}</b>,
@@ -3155,7 +3269,7 @@ function Main({user,onLogout,settings,setSettings}){
                   const isGRNComplete = grnRecv >= (Number(r.qty)||0) && grnRecv > 0;
 
                   return <tr key={idx} onMouseEnter={e=>e.currentTarget.style.background="#0A1223"} onMouseLeave={e=>e.currentTarget.style.background=""}>
-                    <td style={ss.td}>{r.date}</td><td style={ss.td}>{sName(r.siteId)}</td><td style={ss.td}>{r.vendor}</td><td style={ss.td}>{r.item}</td>
+                    <td style={ss.td}>{r.date}</td><td style={ss.td}>{sBadge(r.siteId)}</td><td style={ss.td}>{r.vendor}</td><td style={ss.td}>{r.item}</td>
                     <td style={ss.td}><span style={{color:C.gr,fontSize:10}}>{r.hsn||"—"}</span></td>
                     <td style={ss.td}>{r.qty}</td><td style={ss.td}>{INR(r.rate)}</td><td style={ss.td}>{INR(c.b)}</td>
                     <td style={ss.td}><Tag c="o" ch={r.gst+"%"}/></td>
@@ -3190,7 +3304,7 @@ function Main({user,onLogout,settings,setSettings}){
           {/* TAB 4: EXPENSES */}
           {purchSub==="exp"&&<div><SFilt val={fSt} onChange={setFSt}/>
             <Tbl cols={["Date","Site","Category","Description","Amount","Paid","Balance","Status"]}
-              rows={byStatus(fData.expenses||[],e=>e.amt).map(r=>{const bal=r.amt-(r.paidAmt||0),st=pSt(r.paidAmt||0,r.amt);return[r.date,sName(r.siteId),<Tag key="c" c="p" ch={r.cat}/>,r.desc,<b key="a" style={{color:C.or}}>{INR(r.amt)}</b>,<span key="p" style={{color:C.gn}}>{INR(r.paidAmt||0)}</span>,<b key="b" style={{color:bal>0?C.rd:C.gn}}>{INR(bal)}</b>,<Tag key="s" c={st==="Paid"?"g":st==="Partial"?"o":"r"} ch={st}/>];})}
+              rows={byStatus(fData.expenses||[],e=>e.amt).map(r=>{const bal=r.amt-(r.paidAmt||0),st=pSt(r.paidAmt||0,r.amt);return[r.date,sBadge(r.siteId),<Tag key="c" c="p" ch={r.cat}/>,r.desc,<b key="a" style={{color:C.or}}>{INR(r.amt)}</b>,<span key="p" style={{color:C.gn}}>{INR(r.paidAmt||0)}</span>,<b key="b" style={{color:bal>0?C.rd:C.gn}}>{INR(bal)}</b>,<Tag key="s" c={st==="Paid"?"g":st==="Partial"?"o":"r"} ch={st}/>];})}
               foot={["","","","Total",INR(k.tE),"","",""]}
               onEdit={i=>openEdit("exp",byStatus(fData.expenses||[],e=>e.amt)[i])}
               onDel={i=>{const e=byStatus(fData.expenses||[],e=>e.amt)[i];setDel({key:"expenses",id:e.id,label:e.desc});}}
@@ -3201,7 +3315,7 @@ function Main({user,onLogout,settings,setSettings}){
           {purchSub==="cn"&&<div>
             <div style={{...ss.card,padding:"8px 14px",marginBottom:10,background:G(C.gn,0.07),border:`1px solid ${G(C.gn,0.2)}`}}><span style={{color:C.gn,fontSize:11}}>Credit Notes reduce the amount payable to vendor — material returns, quality rejections, or price corrections.</span></div>
             <Tbl cols={["Date","Site","Vendor","CN No","Bill Ref","Reason","Value","Paid","Balance","Status"]}
-              rows={byStatus(fData.creditNotes||[],cn=>calcLI(cn.lineItems||[]).total).map(r=>{const tot=calcLI(r.lineItems||[]).total,bal=tot-(r.paidAmt||0),st=pSt(r.paidAmt||0,tot);return[r.date,sName(r.siteId),r.vendor,<b key="c" style={{color:C.gn}}>{r.cnNo}</b>,<span key="ref" style={{color:C.gr,fontSize:10}}>{r.billRef||"—"}</span>,r.reason,<b key="v" style={{color:C.or}}>{INR(tot)}</b>,<span key="p" style={{color:C.gn}}>{INR(r.paidAmt||0)}</span>,<b key="b" style={{color:bal>0?C.rd:C.gn}}>{INR(bal)}</b>,<Tag key="s" c={st==="Paid"?"g":st==="Partial"?"o":"r"} ch={st}/>];})}
+              rows={byStatus(fData.creditNotes||[],cn=>calcLI(cn.lineItems||[]).total).map(r=>{const tot=calcLI(r.lineItems||[]).total,bal=tot-(r.paidAmt||0),st=pSt(r.paidAmt||0,tot);return[r.date,sBadge(r.siteId),r.vendor,<b key="c" style={{color:C.gn}}>{r.cnNo}</b>,<span key="ref" style={{color:C.gr,fontSize:10}}>{r.billRef||"—"}</span>,r.reason,<b key="v" style={{color:C.or}}>{INR(tot)}</b>,<span key="p" style={{color:C.gn}}>{INR(r.paidAmt||0)}</span>,<b key="b" style={{color:bal>0?C.rd:C.gn}}>{INR(bal)}</b>,<Tag key="s" c={st==="Paid"?"g":st==="Partial"?"o":"r"} ch={st}/>];})}
               onEdit={i=>openEdit("creditNote",byStatus(fData.creditNotes||[],cn=>calcLI(cn.lineItems||[]).total)[i])}
               onDel={i=>{const e=byStatus(fData.creditNotes||[],cn=>calcLI(cn.lineItems||[]).total)[i];setDel({key:"creditNotes",id:e.id,label:e.cnNo});}}
               onRcv={i=>openRcv("creditNotes",byStatus(fData.creditNotes||[],cn=>calcLI(cn.lineItems||[]).total)[i])} csvName="credit_notes"/>
@@ -3246,7 +3360,7 @@ function Main({user,onLogout,settings,setSettings}){
                     return <tr key={pi} onMouseEnter={e=>e.currentTarget.style.background="#0A1223"} onMouseLeave={e=>e.currentTarget.style.background=""}>
                       <td style={ss.td}><b style={{color:C.pu}}>{po.poNo||po.id}</b></td>
                       <td style={ss.td}><b>{po.vendor}</b></td>
-                      <td style={ss.td}>{sName(po.siteId)}</td>
+                      <td style={ss.td}>{sBadge(po.siteId)}</td>
                       <td style={ss.td}>{jo ? jo.joNo : "—"}</td>
                       <td style={{...ss.td,color:C.or,fontWeight:700}}>{ordQty} nos ({INR(ordVal)})</td>
                       <td style={{...ss.td,color:C.gn}}>{recvQty} nos</td>
@@ -3273,14 +3387,14 @@ function Main({user,onLogout,settings,setSettings}){
               <KCard icon="✅" label="Present" value={(fData.attendance||[]).filter(a=>a.present).length} color={C.gn}/><KCard icon="❌" label="Absent" value={(fData.attendance||[]).filter(a=>!a.present).length} color={C.rd}/><KCard icon="⏰" label="OT Hours" value={(fData.attendance||[]).reduce((a,b)=>a+(b.ot||0),0)+"h"} color={C.or}/>
             </div>
             <Tbl cols={["Date","Site","Name","Role","Status","OT"]}
-              rows={(fData.attendance||[]).map(r=>{const sc={present:"g",halfday:"o",absent:"r",paidleave:"b",paidholiday:"t",outsideduty:"p"};const sl={present:"Present",halfday:"Half Day",absent:"Absent",paidleave:"Paid Leave",paidholiday:"Paid Holiday",outsideduty:"Outside Duty"};const st=r.status||( r.present?"present":"absent");return[r.date,sName(r.siteId),<b key="n">{r.name}</b>,<Tag key="r" c="p" ch={r.role||"Worker"}/>,<Tag key="s" c={sc[st]||"r"} ch={sl[st]||st}/>,<span key="o" style={{color:r.ot>0?C.or:C.gr}}>{r.ot||0}h</span>];})}
+              rows={(fData.attendance||[]).map(r=>{const sc={present:"g",halfday:"o",absent:"r",paidleave:"b",paidholiday:"t",outsideduty:"p"};const sl={present:"Present",halfday:"Half Day",absent:"Absent",paidleave:"Paid Leave",paidholiday:"Paid Holiday",outsideduty:"Outside Duty"};const st=r.status||( r.present?"present":"absent");return[r.date,sBadge(r.siteId),<b key="n">{r.name}</b>,<Tag key="r" c="p" ch={r.role||"Worker"}/>,<Tag key="s" c={sc[st]||"r"} ch={sl[st]||st}/>,<span key="o" style={{color:r.ot>0?C.or:C.gr}}>{r.ot||0}h</span>];})}
               onEdit={i=>openEdit("att",fData.attendance[i])} onDel={i=>setDel({key:"attendance",id:fData.attendance[i].id,label:fData.attendance[i].name})} csvName="attendance"/>
           </div>}
           {hrSub==="pay"&&<div>
             <div style={{...ss.card,marginBottom:10,padding:"8px 14px",background:G(C.pu,0.07),border:`1px solid ${G(C.pu,0.2)}`}}><span style={{color:C.pu,fontSize:10}}>PF 12% · ESI 0.75% · Prof.Tax ₹200 · TDS 5% above ₹50k · HRA 40%</span></div>
             <SFilt val={fSt} onChange={setFSt}/>
             <Tbl cols={["Name","Role","Site","Month","Days","Gross","PF","ESI","LWF","Net Pay","Paid","Bal","Status"]}
-              rows={byStatus(fData.payroll||[],w=>cW(w).net).map(r=>{const p=cW(r),bal=p.net-(r.paidAmt||0),st=pSt(r.paidAmt||0,p.net);return[<b key="n">{r.name}</b>,<Tag key="r" c="p" ch={r.role}/>,sName(r.siteId),r.month||"—",r.present+"/"+r.days,INR(p.gr),<span key="pf" style={{color:C.rd,fontSize:10}}>{INR(p.pf)}</span>,<span key="esi" style={{color:C.rd,fontSize:10}}>{INR(p.esi)}</span>,<span key="lwf" style={{color:C.rd,fontSize:10}}>{INR(p.lwf||25)}</span>,<b key="np" style={{color:C.tl}}>{INR(p.net)}</b>,<span key="p" style={{color:C.gn}}>{INR(r.paidAmt||0)}</span>,<b key="b" style={{color:bal>0?C.rd:C.gn}}>{INR(bal)}</b>,<Tag key="s" c={st==="Paid"?"g":st==="Partial"?"o":"r"} ch={st}/>];})}
+              rows={byStatus(fData.payroll||[],w=>cW(w).net).map(r=>{const p=cW(r),bal=p.net-(r.paidAmt||0),st=pSt(r.paidAmt||0,p.net);return[<b key="n">{r.name}</b>,<Tag key="r" c="p" ch={r.role}/>,sBadge(r.siteId),r.month||"—",r.present+"/"+r.days,INR(p.gr),<span key="pf" style={{color:C.rd,fontSize:10}}>{INR(p.pf)}</span>,<span key="esi" style={{color:C.rd,fontSize:10}}>{INR(p.esi)}</span>,<span key="lwf" style={{color:C.rd,fontSize:10}}>{INR(p.lwf||25)}</span>,<b key="np" style={{color:C.tl}}>{INR(p.net)}</b>,<span key="p" style={{color:C.gn}}>{INR(r.paidAmt||0)}</span>,<b key="b" style={{color:bal>0?C.rd:C.gn}}>{INR(bal)}</b>,<Tag key="s" c={st==="Paid"?"g":st==="Partial"?"o":"r"} ch={st}/>];})}
               foot={["","","","","","","","","",INR(k.tP),"","",""]}
               onEdit={i=>openEdit("pay",byStatus(fData.payroll||[],w=>cW(w).net)[i])} onDel={i=>{const e=byStatus(fData.payroll||[],w=>cW(w).net)[i];setDel({key:"payroll",id:e.id,label:e.name});}} onRcv={i=>openRcv("payroll",byStatus(fData.payroll||[],w=>cW(w).net)[i])} csvName="payroll"/>
           </div>}
@@ -3288,7 +3402,7 @@ function Main({user,onLogout,settings,setSettings}){
           {hrSub==="wc"&&<div>
             <div style={{...ss.card,padding:"8px 14px",marginBottom:10,background:G(C.bl,0.06),border:"1px solid "+G(C.bl,0.2)}}><span style={{color:C.bl,fontSize:11}}>Workmen Compensation covers workers against on-site accidents. Maintain site-wise policies here.</span></div>
             <Tbl cols={["Site","Policy No","Insurer","Sum Assured","Premium","Start","Expiry","Status"]}
-              rows={(data.wcPolicies||[]).map(r=>[sName(r.siteId),<b key="p" style={{color:C.pu}}>{r.policyNo}</b>,r.insurer,<b key="s" style={{color:C.or}}>{INR(r.sumAssured)}</b>,INR(r.premium),r.startDate,r.expiryDate,<Tag key="st" c={new Date(r.expiryDate+"T00:00:00")>new Date()?"g":"r"} ch={new Date(r.expiryDate+"T00:00:00")>new Date()?"Active":"Expired"}/>])}
+              rows={(data.wcPolicies||[]).map(r=>[sBadge(r.siteId),<b key="p" style={{color:C.pu}}>{r.policyNo}</b>,r.insurer,<b key="s" style={{color:C.or}}>{INR(r.sumAssured)}</b>,INR(r.premium),r.startDate,r.expiryDate,<Tag key="st" c={new Date(r.expiryDate+"T00:00:00")>new Date()?"g":"r"} ch={new Date(r.expiryDate+"T00:00:00")>new Date()?"Active":"Expired"}/>])}
               onEdit={i=>openEdit("wc",data.wcPolicies[i])} onDel={i=>setDel({key:"wcPolicies",id:data.wcPolicies[i].id,label:data.wcPolicies[i].policyNo})} csvName="wc_policies"/>
           </div>}
 
@@ -3336,7 +3450,7 @@ function Main({user,onLogout,settings,setSettings}){
             {v:"reconcile",l:"Inventory Reconciliation",icon:"⚖"}
           ]}/>
           {invSub==="stock"&&<Tbl cols={["Location","Type","Item","Unit","Opening","Rcvd","Used","Closing","Min","Status","Rate","Value"]}
-            rows={(data.inventory||[]).map(r=>{const low=r.close<=r.min;return[r.locType==="site"?sName(r.locId):gName(r.locId),<Tag key="t" c={r.locType==="site"?"b":"o"} ch={r.locType}/>,<b key="i" style={{color:low?C.rd:"#CBD5E1"}}>{r.item}</b>,r.unit,r.open,<span key="rv" style={{color:C.tl}}>{r.recv}</span>,<span key="u" style={{color:C.rd}}>{r.used}</span>,<b key="cl" style={{color:low?C.rd:C.or}}>{r.close}</b>,r.min,<Tag key="s" c={low?"r":"g"} ch={low?"LOW":"OK"}/>,INR(r.rate),<b key="v" style={{color:C.tl}}>{INR(r.close*r.rate)}</b>];})}
+            rows={(data.inventory||[]).map(r=>{const low=r.close<=r.min;return[r.locType==="site"?sBadge(r.locId):gName(r.locId),<Tag key="t" c={r.locType==="site"?"b":"o"} ch={r.locType}/>,<b key="i" style={{color:low?C.rd:"#CBD5E1"}}>{r.item}</b>,r.unit,r.open,<span key="rv" style={{color:C.tl}}>{r.recv}</span>,<span key="u" style={{color:C.rd}}>{r.used}</span>,<b key="cl" style={{color:low?C.rd:C.or}}>{r.close}</b>,r.min,<Tag key="s" c={low?"r":"g"} ch={low?"LOW":"OK"}/>,INR(r.rate),<b key="v" style={{color:C.tl}}>{INR(r.close*r.rate)}</b>];})}
             foot={["","","","","","","","","","","Total",INR((data.inventory||[]).reduce((a,b)=>a+b.close*b.rate,0))]}
             onEdit={i=>openEdit("inventory",data.inventory[i])} onDel={i=>setDel({key:"inventory",id:data.inventory[i].id,label:data.inventory[i].item})} csvName="inventory"/>}
           {invSub==="godown"&&<div>{(masters.godowns||[]).map(g=><div key={g.id} style={{...ss.card,marginBottom:12,overflow:"hidden"}}><div style={{padding:"8px 14px",borderBottom:BD,background:G(C.bl,0.05)}}><b style={{color:C.or}}>{g.name}</b><span style={{color:C.gr,fontSize:10,marginLeft:10}}>{g.loc}</span></div><table style={{borderCollapse:"collapse",width:"100%",fontSize:11}}><thead><tr style={{background:"#060C1A"}}>{["Item","Unit","Opening","Rcvd","Issued","Closing","Min","Status","Value"].map(h=><th key={h} style={ss.th}>{h}</th>)}</tr></thead><tbody>{(data.inventory||[]).filter(i=>i.locType==="godown"&&i.locId===g.id).map((i,idx)=>{const low=i.close<=i.min;return <tr key={idx}><td style={ss.td}>{i.item}</td><td style={ss.td}>{i.unit}</td><td style={ss.td}>{i.open}</td><td style={{...ss.td,color:C.tl}}>{i.recv}</td><td style={{...ss.td,color:C.rd}}>{i.used}</td><td style={{...ss.td,color:low?C.rd:C.or,fontWeight:700}}>{i.close}</td><td style={ss.td}>{i.min}</td><td style={ss.td}><Tag c={low?"r":"g"} ch={low?"LOW":"OK"}/></td><td style={{...ss.td,color:C.tl,fontWeight:700}}>{INR(i.close*i.rate)}</td></tr>;})}</tbody></table></div>)}</div>}
@@ -3368,9 +3482,9 @@ function Main({user,onLogout,settings,setSettings}){
               rows={(data.stockTransfers||[]).map(r=>[
                 r.date,
                 <Tag key="ft" c={r.fromType==="site"?"b":"o"} ch={r.fromType}/>,
-                r.fromType==="site"?sName(r.fromId):gName(r.fromId),
+                r.fromType==="site"?sBadge(r.fromId):gName(r.fromId),
                 <Tag key="tt" c={r.toType==="site"?"b":"o"} ch={r.toType}/>,
-                r.toType==="site"?sName(r.toId):gName(r.toId),
+                r.toType==="site"?sBadge(r.toId):gName(r.toId),
                 r.item,
                 r.qty,
                 r.unit,
@@ -3401,7 +3515,7 @@ function Main({user,onLogout,settings,setSettings}){
                     return <tr key={ivi} onMouseEnter={e=>e.currentTarget.style.background="#0A1223"} onMouseLeave={e=>e.currentTarget.style.background=""}>
                       <td style={ss.td}><b>{iv.item}</b></td>
                       <td style={ss.td}><Tag c="o" ch={iv.locType==="godown"?"Godown Item":"Site Material"}/></td>
-                      <td style={ss.td}>{iv.locType==="site"?sName(iv.locId):gName(iv.locId)}</td>
+                      <td style={ss.td}>{iv.locType==="site"?sBadge(iv.locId):gName(iv.locId)}</td>
                       <td style={ss.td}>{iv.unit}</td>
                       <td style={ss.td}>{INR(iv.rate)}</td>
                       <td style={ss.td}>{ordQty} {iv.unit}</td>
@@ -3426,7 +3540,7 @@ function Main({user,onLogout,settings,setSettings}){
         {tab==="accounts"&&<div>
           <SubTabs val={accSub} onChange={setAccSub} tabs={[{v:"vouchers",l:"Vouchers",icon:"🧾"},{v:"contra",l:"Contra",icon:"↔"},{v:"banks",l:"Banks",icon:"🏦"},{v:"petty",l:"Petty Cash",icon:"💵"},{v:"cheques",l:"Cheques",icon:"🖊"},{v:"loans",l:"Loans",icon:"🏛"},{v:"tdstcs",l:"TDS / TCS",icon:"📑"}]}/>
           {accSub==="vouchers"&&<Tbl cols={["Date","Type","Party","Site","Amount","Via","Account","Desc","Ref"]}
-            rows={(data.vouchers||[]).map(r=>[r.date,<Tag key="t" c={r.vtype==="in"?"g":"r"} ch={r.vtype==="in"?"IN":"OUT"}/>,r.party,sName(r.siteId),<b key="a" style={{color:r.vtype==="in"?C.gn:C.rd}}>{INR(r.amt)}</b>,<Tag key="v" c={r.via==="bank"?"b":"o"} ch={r.via}/>,r.via==="bank"?bName(r.accountId):pcName(r.accountId),r.desc,<span key="r" style={{color:C.gr}}>{r.ref||"—"}</span>])}
+            rows={(data.vouchers||[]).map(r=>[r.date,<Tag key="t" c={r.vtype==="in"?"g":"r"} ch={r.vtype==="in"?"IN":"OUT"}/>,r.party,sBadge(r.siteId),<b key="a" style={{color:r.vtype==="in"?C.gn:C.rd}}>{INR(r.amt)}</b>,<Tag key="v" c={r.via==="bank"?"b":"o"} ch={r.via}/>,r.via==="bank"?bName(r.accountId):pcName(r.accountId),r.desc,<span key="r" style={{color:C.gr}}>{r.ref||"—"}</span>])}
             onEdit={i=>openEdit("vouchers",data.vouchers[i])} onDel={i=>setDel({key:"vouchers",id:data.vouchers[i].id,label:data.vouchers[i].desc})}
             onPrint={i=>{const v=data.vouchers[i];const vrows=[["Date",v.date],["Type",v.vtype==="in"?"Money In":"Money Out"],["Party",v.party],["Amount","Rs "+Number(v.amt).toLocaleString("en-IN")],["Via",v.via==="bank"?bName(v.accountId):pcName(v.accountId)],["Reference",v.ref||"—"],["Description",v.desc]].map(([l,val])=>"<tr><td style=\"padding:6px 10px;color:#64748b;font-size:11px;width:35%\">"+l+"</td><td style=\"padding:6px 10px;font-weight:600\">"+val+"</td></tr>").join("");genGenericPrint("Voucher","<table style=\"width:100%;border-collapse:collapse\">"+vrows+"</table>",co);}}
             csvName="vouchers"/>}
@@ -3885,7 +3999,7 @@ function Main({user,onLogout,settings,setSettings}){
               <thead><tr style={{background:"#060C1A"}}>{["Document Title","Site / Project","File Type","Date Uploaded","File Size","Actions"].map(h=><th key={h} style={ss.th}>{h}</th>)}</tr></thead>
               <tbody>{(data.siteDocs||[]).filter(d=>site==="ALL"||d.siteId===site).length===0?<tr><td colSpan={6} style={{...ss.td,textAlign:"center",color:"#334155",padding:32}}>No documents uploaded for this site</td></tr>:(data.siteDocs||[]).filter(d=>site==="ALL"||d.siteId===site).map((doc,i)=><tr key={i} onMouseEnter={e=>e.currentTarget.style.background="#0A1223"} onMouseLeave={e=>e.currentTarget.style.background=""}>
                 <td style={ss.td}><b>📄 {doc.name}</b></td>
-                <td style={ss.td}>{sName(doc.siteId)}</td>
+                <td style={ss.td}>{sBadge(doc.siteId)}</td>
                 <td style={ss.td}><Tag c={doc.type==="PDF"?"r":doc.type==="DOCX"?"b":doc.type==="XLSX"?"g":"o"} ch={doc.type}/></td>
                 <td style={ss.td}>{doc.date}</td>
                 <td style={ss.td}><span style={{color:C.gr,fontSize:10}}>{doc.size}</span></td>
@@ -3903,7 +4017,7 @@ function Main({user,onLogout,settings,setSettings}){
             <Modal title={"📄 DOCUMENT VIEWER — "+viewDoc.name} onClose={()=>setViewDoc(null)} wide>
               <div style={{background:C.isLight?"#F8FAFC":"#0A1223",padding:14,borderRadius:8,border:"1px solid "+C.br,marginBottom:14}}>
                 <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:10,fontSize:11}}>
-                  <div><span style={{color:C.si,fontSize:10,display:"block",textTransform:"uppercase"}}>Site / Project</span><b>{sName(viewDoc.siteId)}</b></div>
+                  <div><span style={{color:C.si,fontSize:10,display:"block",textTransform:"uppercase"}}>Site / Project</span><b>{sBadge(viewDoc.siteId)}</b></div>
                   <div><span style={{color:C.si,fontSize:10,display:"block",textTransform:"uppercase"}}>File Type</span><Tag c={viewDoc.type==="PDF"?"r":viewDoc.type==="DOCX"?"b":viewDoc.type==="XLSX"?"g":"o"} ch={viewDoc.type}/></div>
                   <div><span style={{color:C.si,fontSize:10,display:"block",textTransform:"uppercase"}}>Upload Date</span><b>{viewDoc.date}</b></div>
                   <div><span style={{color:C.si,fontSize:10,display:"block",textTransform:"uppercase"}}>File Size</span><b>{viewDoc.size}</b></div>
@@ -3932,8 +4046,8 @@ function Main({user,onLogout,settings,setSettings}){
 
         {/* ══ MASTERS ══ */}
         {tab==="masters"&&can("masters")&&<div>
-          <div style={{display:"flex",gap:3,flexWrap:"wrap",marginBottom:14,padding:6,background:"#060C1A",borderRadius:10,width:"fit-content"}}>
-            {MTABS.map(t=><button key={t.k} onClick={()=>setMTab(t.k)} style={{padding:"5px 14px",borderRadius:7,border:"none",fontFamily:"monospace",fontSize:10,fontWeight:mTab===t.k?700:400,cursor:"pointer",background:mTab===t.k?"linear-gradient(135deg,#1E2D45,#162236)":"transparent",color:mTab===t.k?C.or:C.gr,borderBottom:"2px solid "+(mTab===t.k?C.or:"transparent")}}>{t.l}</button>)}
+          <div style={{display:"flex",gap:4,flexWrap:"wrap",marginBottom:14,padding:6,background:"#060C1A",borderRadius:10,width:"fit-content",border:"1px solid #16233B"}}>
+            {MTABS.map(t=><button key={t.k} onClick={()=>setMTab(t.k)} style={{padding:"6px 15px",borderRadius:7,border:mTab===t.k?"1px solid rgba(245,158,11,.4)":"1px solid transparent",fontFamily:"monospace",fontSize:10.5,fontWeight:mTab===t.k?900:700,cursor:"pointer",background:mTab===t.k?"linear-gradient(135deg,#1E2D45,#162236)":"rgba(255,255,255,0.02)",color:mTab===t.k?C.or:"#94A3B8",boxShadow:mTab===t.k?"0 2px 10px rgba(0,0,0,.5)":"none"}}>{t.l}</button>)}
           </div>
           {mTab==="uom"&&<MTbl cols={["Name of UOM","Parameter","Conversion Factor","Base Unit"]} rows={(masters.uom||[]).map(r=>[<b key="n" style={{color:C.tl}}>{r.name||"—"}</b>,<Tag key="p" c="b" ch={r.param||"—"}/>,r.factor||1,r.baseUnit||"—"])} onEdit={i=>openMEdit("uom",i)} onDel={i=>setDel({key:"uom",idx:i,isM:true,label:(masters.uom||[])[i]?.name||"UOM"})}/>}
           {mTab==="inputRates"&&<div>
@@ -3951,12 +4065,12 @@ function Main({user,onLogout,settings,setSettings}){
               </div>
             ])} onEdit={i=>openMEdit("inputRates",i)} onDel={i=>setDel({key:"inputRates",idx:i,isM:true,label:(masters.inputRates||[])[i]?.name||"Input Rate"})}/>
           </div>}
-          {mTab==="sites"&&<MTbl cols={["Name","Client","Location","Status"]} rows={(masters.sites||[]).map(r=>[r.name||"—",r.client||"—",r.loc||"—",<Tag key="s" c={r.status==="Active"?"g":"r"} ch={r.status||"Active"}/>])} onEdit={i=>openMEdit("sites",i)} onDel={i=>setDel({key:"sites",idx:i,isM:true,label:(masters.sites||[])[i]?.name||"Site"})}/>}
+          {mTab==="sites"&&<MTbl cols={["Name","Client","Location","Status"]} rows={(masters.sites||[]).map(r=>[<b key="name" style={{color:"#38BDF8",fontWeight:900,fontSize:12.5,letterSpacing:"0.3px",display:"inline-flex",alignItems:"center",gap:5,textShadow:"0 0 8px rgba(56,189,248,0.4)"}}>📍 {r.name||"—"}</b>,r.client||"—",r.loc||"—",<Tag key="s" c={r.status==="Active"?"g":"r"} ch={r.status||"Active"}/>])} onEdit={i=>openMEdit("sites",i)} onDel={i=>setDel({key:"sites",idx:i,isM:true,label:(masters.sites||[])[i]?.name||"Site"})}/>}
           {mTab==="clients"&&<MTbl cols={["Name","Contact","Phone","GST","Bill To","Ship To"]} rows={(masters.clients||[]).map(r=>[r.name||"—",r.contact||"—",r.phone||"—",<span key="g" style={{color:C.gr,fontSize:10}}>{r.gst||"—"}</span>,r.billTo||"—",r.shipTo||"—"])} onEdit={i=>openMEdit("clients",i)} onDel={i=>setDel({key:"clients",idx:i,isM:true,label:(masters.clients||[])[i]?.name||"Client"})}/>}
           {mTab==="vendors"&&<MTbl cols={["Name","Contact","Phone","Category","GST"]} rows={(masters.vendors||[]).map(r=>[r.name||"—",r.contact||"—",r.phone||"—",<Tag key="c" c="b" ch={r.cat||"—"}/>,<span key="g" style={{color:C.gr,fontSize:10}}>{r.gst||"—"}</span>])} onEdit={i=>openMEdit("vendors",i)} onDel={i=>setDel({key:"vendors",idx:i,isM:true,label:(masters.vendors||[])[i]?.name||"Vendor"})}/>}
           {mTab==="items"&&<MTbl cols={["Name","Unit","Category","HSN","Standard Rate","Rate Analysis Status"]} rows={(masters.items||[]).map(r=>[r.name||"—",r.unit||"—",<Tag key="c" c="o" ch={r.cat||"—"}/>,<b key="h" style={{color:C.tl}}>{r.hsn||"—"}</b>,INR(r.rate||0),<Tag key="ra" c={r.rateAnalysis?"g":"o"} ch={r.rateAnalysis?"Analyzed":"Basic"}/>])} onEdit={i=>openMEdit("items",i)} onDel={i=>setDel({key:"items",idx:i,isM:true,label:(masters.items||[])[i]?.name||"Item"})}/>}
           {mTab==="services"&&<MTbl cols={["Name","Unit","Category","SAC Code","Standard Rate","GST","Rate Analysis Status"]} rows={(masters.services||[]).map(r=>[r.name||"—",r.unit||"—",<Tag key="c" c="p" ch={r.cat||"—"}/>,<b key="s" style={{color:C.tl}}>{r.sac||"—"}</b>,INR(r.rate||0),(r.gst||0)+"%",<Tag key="ra" c={r.rateAnalysis?"g":"o"} ch={r.rateAnalysis?"Analyzed":"Basic"}/>])} onEdit={i=>openMEdit("services",i)} onDel={i=>setDel({key:"services",idx:i,isM:true,label:(masters.services||[])[i]?.name||"Service"})}/>}
-          {mTab==="labours"&&<MTbl cols={["Photo","Name","Role","Site","Phone","Wage","PF","KYC"]} rows={(masters.labours||[]).map(r=>[r.photo?<img key="ph" src={r.photo} style={{width:32,height:32,objectFit:"cover",borderRadius:"50%",border:"1px solid "+C.br}}/>:<span key="ph" style={{fontSize:20}}>👤</span>,<b key="n">{r.name||"—"}</b>,<Tag key="r" c="p" ch={r.role||"—"}/>,sName(r.siteId),r.phone||"—",INR(r.wage||0),<Tag key="p" c={r.pf?"g":"r"} ch={r.pf?"Yes":"No"}/>,r.kyc?<Tag key="k" c="g" ch="Verified"/>:<Tag key="k" c="r" ch="Pending"/>])} onEdit={i=>openMEdit("labours",i)} onDel={i=>setDel({key:"labours",idx:i,isM:true,label:(masters.labours||[])[i]?.name||"HR"})}/>}
+          {mTab==="labours"&&<MTbl cols={["Photo","Name","Role","Site","Phone","Wage","PF","KYC"]} rows={(masters.labours||[]).map(r=>[r.photo?<img key="ph" src={r.photo} style={{width:32,height:32,objectFit:"cover",borderRadius:"50%",border:"1px solid "+C.br}}/>:<span key="ph" style={{fontSize:20}}>👤</span>,<b key="n">{r.name||"—"}</b>,<Tag key="r" c="p" ch={r.role||"—"}/>,sBadge(r.siteId),r.phone||"—",INR(r.wage||0),<Tag key="p" c={r.pf?"g":"r"} ch={r.pf?"Yes":"No"}/>,r.kyc?<Tag key="k" c="g" ch="Verified"/>:<Tag key="k" c="r" ch="Pending"/>])} onEdit={i=>openMEdit("labours",i)} onDel={i=>setDel({key:"labours",idx:i,isM:true,label:(masters.labours||[])[i]?.name||"HR"})}/>}
           {mTab==="machinery"&&<MTbl cols={["Machine","Type","Ownership","HSN","Reg","Status"]} rows={(masters.machinery||[]).map(r=>[r.name||"—",<Tag key="t" c="b" ch={r.type||"—"}/>,<Tag key="o" c={r.owner==="Owned"?"g":"o"} ch={r.owner||"Owned"}/>,<b key="h" style={{color:C.tl}}>{r.hsn||"—"}</b>,r.reg||"—",<Tag key="s" c={r.status==="Active"?"g":r.status==="Maintenance"?"o":"r"} ch={r.status||"—"}/>])} onEdit={i=>openMEdit("machinery",i)} onDel={i=>setDel({key:"machinery",idx:i,isM:true,label:(masters.machinery||[])[i]?.name||"Machinery"})}/>}
           {mTab==="banks"&&<MTbl cols={["Name","Account No","IFSC","Branch","Opening"]} rows={(masters.banks||[]).map(r=>[r.name||"—",r.accNo||"—",r.ifsc||"—",r.branch||"—",INR(r.openBal||0)])} onEdit={i=>openMEdit("banks",i)} onDel={i=>setDel({key:"banks",idx:i,isM:true,label:(masters.banks||[])[i]?.name||"Bank"})}/>}
           {mTab==="pettyCash"&&<MTbl cols={["Name","Keeper","Opening Balance"]} rows={(masters.pettyCash||[]).map(r=>[r.name||"—",r.keeper||"—",INR(r.openBal||0)])} onEdit={i=>openMEdit("pettyCash",i)} onDel={i=>setDel({key:"pettyCash",idx:i,isM:true,label:(masters.pettyCash||[])[i]?.name||"Petty Cash"})}/>}
@@ -6080,7 +6194,7 @@ function Main({user,onLogout,settings,setSettings}){
               const subOpts = ["View","Create","Edit","Delete","Approve","Reject","Download","Upload"];
               return <div key={m.id} style={{padding:"8px",borderRadius:8,border:"1px solid "+(on?m.color:"#1E2D45"),background:on?G(m.color,0.05):"transparent"}}>
                 <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:4}}>
-                  <div style={{color:on?m.color:C.gr,fontWeight:700,fontSize:11}}>{m.icon} {m.l}</div>
+                  <div style={{color:on?m.color:"#94A3B8",fontWeight:800,fontSize:11.5,textShadow:on?`0 0 8px ${m.color}`:"none"}}>{m.icon} {m.l}</div>
                   <button onClick={()=>{
                     const nobj = {...accObj};
                     if(on) delete nobj[m.id];
@@ -6196,7 +6310,7 @@ function Main({user,onLogout,settings,setSettings}){
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14,padding:"10px 14px",background:"#060C1A",borderRadius:8,border:"1px solid "+C.tl}}>
           <div>
             <div style={{fontSize:14,fontWeight:700,color:C.tl}}>{viewJo.jobName || so?.desc || "Site Execution Work Order"}</div>
-            <div style={{fontSize:11,color:C.si,marginTop:2}}>Client: <b>{viewJo.client || so?.client || "—"}</b> · Site: <b>{sName(viewJo.siteId)}</b> · Date: <b>{viewJo.date}</b></div>
+            <div style={{fontSize:11,color:C.si,marginTop:4,display:"flex",alignItems:"center",gap:6}}>Client: <b>{viewJo.client || so?.client || "—"}</b> · Site: {sBadge(viewJo.siteId)} · Date: <b>{viewJo.date}</b></div>
           </div>
           <div style={{display:"flex",gap:8}}>
             <button onClick={()=>genJOPrint(viewJo, masters.company || INIT_M.company, {siteName:sName(viewJo.siteId), so, clientName:viewJo.client})} style={{padding:"6px 14px",borderRadius:6,border:"none",background:C.pu,color:"#fff",cursor:"pointer",fontWeight:700,fontSize:11,fontFamily:"monospace"}}>🖨 Print Job Order</button>
@@ -6258,7 +6372,7 @@ function Main({user,onLogout,settings,setSettings}){
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
             <div>
               <span style={{fontSize:15,fontWeight:700,color:C.or}}>{viewPr.material}</span>
-              <div style={{fontSize:11,color:C.si,marginTop:2}}>Site: <b>{sName(viewPr.siteId)}</b> · Date: <b>{viewPr.date}</b></div>
+              <div style={{fontSize:11,color:C.si,marginTop:4,display:"flex",alignItems:"center",gap:6}}>Site: {sBadge(viewPr.siteId)} · Date: <b>{viewPr.date}</b></div>
             </div>
             <Tag c={viewPr.status==="Approved"?"g":viewPr.status==="Rejected"?"r":"o"} ch={viewPr.status||"Pending"}/>
           </div>
@@ -6289,7 +6403,7 @@ function Main({user,onLogout,settings,setSettings}){
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14,padding:"10px 14px",background:"#060C1A",borderRadius:8,border:"1px solid "+C.or}}>
           <div>
             <div style={{fontSize:14,fontWeight:700,color:C.or}}>{viewCcs.material} — Commercial Evaluation</div>
-            <div style={{fontSize:11,color:C.si,marginTop:2}}>PR Ref: <b>{viewCcs.prNo||viewCcs.prId||"—"}</b> · Requisition Qty: <b>{viewCcs.qty} {viewCcs.unit}</b> · Site: <b>{sName(viewCcs.siteId)}</b> · Date: <b>{viewCcs.date}</b></div>
+            <div style={{fontSize:11,color:C.si,marginTop:4,display:"flex",alignItems:"center",gap:6,flexWrap:"wrap"}}>PR Ref: <b>{viewCcs.prNo||viewCcs.prId||"—"}</b> · Requisition Qty: <b>{viewCcs.qty} {viewCcs.unit}</b> · Site: {sBadge(viewCcs.siteId)} · Date: <b>{viewCcs.date}</b></div>
           </div>
           <div style={{display:"flex",gap:8}}>
             <button onClick={()=>printCCS(viewCcs, masters.company || INIT_M.company)} style={{padding:"6px 14px",borderRadius:6,border:"none",background:C.or,color:"#000",cursor:"pointer",fontWeight:700,fontSize:11,fontFamily:"monospace"}}>🖨 Print CCS</button>
